@@ -1,0 +1,1 @@
+greeting=<?php echo $greeting; ?>

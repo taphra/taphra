@@ -1,0 +1,41 @@
+app_name: skeleton
+description: My Taphra App
+
+all:
+  default_controller: "home"
+  default_action: "index"
+
+  caching:
+    method: file
+
+  logging:
+    method: file
+    # log_requests: true   # uncomment to enable debug:request / debug:request --watch
+
+  session:
+    method: file
+
+  # Strict routing: a POST (PUT, PATCH, DELETE) reaches an action only through
+  # a route of that method in routes.yml, and a GET never reaches an action
+  # that such a route binds. So a form posts to a declared route:
+  #   POST:
+  #     /posts/:id/delete: posts/destroy
+  # and a link or an <img> to /posts/destroy/7 gets 405 instead of deleting.
+  routing:
+    strict: true
+
+dev:
+  display_errors: 1
+  error_reporting: E_ALL
+  protocol: http
+  domain: localhost:8080
+
+prod:
+  display_errors: 0
+  protocol: https
+  domain: example.com
+  # url() builds absolute links from this in production (never from the Host header).
+  base_url: https://example.com
+  # Behind a load balancer or reverse proxy, list its addresses so the client
+  # IP and HTTPS are read from X-Forwarded-For / X-Forwarded-Proto:
+  # trusted_proxies: [10.0.0.0/8]

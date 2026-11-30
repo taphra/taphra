@@ -1,0 +1,18 @@
+# Routes: one section per HTTP method (GET, POST, PUT, PATCH, DELETE), or
+# `all:` for any method; each entry maps a path to controller/action.
+#
+# MCP Streamable HTTP endpoint: POST carries JSON-RPC messages, GET answers
+# 405 (no server-initiated stream) and DELETE ends a session. All three go
+# to McpController::handle(). HTTP requests are refused until you set
+# TAPHRA_MCP_TOKEN (clients send it as "Authorization: Bearer <token>").
+
+POST:
+  /mcp: mcp/handle
+
+GET:
+  /mcp: mcp/handle
+  # Liveness probe
+  /health: mcp/health
+
+DELETE:
+  /mcp: mcp/handle

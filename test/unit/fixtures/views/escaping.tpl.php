@@ -1,0 +1,1 @@
+title=<?= $title ?>|e=<?= e($title) ?>|nested=<?= $post['title'] ?>|nested_e=<?= e($post['title']) ?>|safe=<?= $safe ?>|input=<?= $html->text('title', $title) ?>|anchor=<?= $html->anchor(['href' => $url, 'text' => $title]) ?>|empty=<?= $empty === '' ? 'yes' : 'no' ?>

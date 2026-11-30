@@ -1,0 +1,15 @@
+#
+# This is where you specify rules for caching action outputs: invalidation events and time to live (ttl)
+# the entries in this file are stored in the CacheConfigManager and can be accessed
+#
+all:
+  profile:
+    index:
+      events:
+        RECORD_ADDED_TO_USERS: 0
+        USER_DELETED:
+          user_id: 1
+      ttl: 32000
+
+    display:
+      ttl: 145000

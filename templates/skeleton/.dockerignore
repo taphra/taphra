@@ -1,0 +1,7 @@
+.git
+.env
+vendor/
+app/tmp/
+app/Database/*.sqlite
+node_modules/
+*.log

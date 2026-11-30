@@ -1,0 +1,6 @@
+round 1 before:  15:12:43 up 1 day,  4:17,  4 users,  load average: 16.95, 11.68, 7.40
+round 1 after:   15:15:28 up 1 day,  4:20,  4 users,  load average: 15.30, 12.91, 8.56
+round 2 before:  15:29:55 up 1 day,  4:34,  4 users,  load average: 10.76, 11.60, 10.48
+round 2 after:   15:32:40 up 1 day,  4:37,  4 users,  load average: 8.68, 10.54, 10.27
+round 3 before:  15:47:05 up 1 day,  4:51,  4 users,  load average: 8.81, 9.32, 9.66
+round 3 after:   15:49:50 up 1 day,  4:54,  5 users,  load average: 9.84, 9.49, 9.67

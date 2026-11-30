@@ -1,0 +1,1 @@
+I'm a test file doing what I can, gonna eat all the <?= $food; ?> as fast as I can!

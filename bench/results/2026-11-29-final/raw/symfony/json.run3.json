@@ -1,0 +1,1 @@
+{"framework":"symfony","scenario":"json","path":"/json/bench","server_cpu_usec":118742942,"loadavg":"9.52 9.50 9.75","wrk":{"duration_us":30026311,"requests":95591,"bytes":21699157,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":4127,"mean":10044.4,"stdev":1278.5,"max":24002,"p50":9848,"p75":10650,"p90":11591,"p99":14252,"p999":18138}}}

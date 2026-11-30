@@ -1,0 +1,33 @@
+{
+    "name": "taphra/dev",
+    "description": "Developer tooling for the Taphra framework (upgrade prep, skill sync)",
+    "keywords": [
+        "developer-tools",
+        "upgrade",
+        "taphra"
+    ],
+    "type": "library",
+    "version": "1.0.0",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "taphra/taphra": "^1.0",
+        "symfony/console": "^7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Taphra\\Dev\\": "src/"
+        }
+    },
+    "homepage": "https://taphra.dev",
+    "authors": [
+        {
+            "name": "Prodacity LLC",
+            "homepage": "https://prodacity.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/taphra/taphra/issues",
+        "source": "https://github.com/taphra/taphra"
+    }
+}

@@ -1,0 +1,3 @@
+bc18:
+  greeting: "Bonjour"
+  welcome: "Bienvenue, {name} !"

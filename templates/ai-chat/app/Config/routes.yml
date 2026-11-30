@@ -1,0 +1,12 @@
+# Routes: URL path -> controller/action, in a section per HTTP method.
+# Everything that changes state is a POST and carries the CSRF token.
+
+GET:
+  /: chat/index
+
+POST:
+  /login: chat/login
+  /logout: chat/logout
+  /chat/send: chat/send
+  /chat/stream: chat/stream
+  /chat/clear: chat/clear

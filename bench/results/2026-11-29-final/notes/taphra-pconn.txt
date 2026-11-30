@@ -1,0 +1,1 @@
+Same image as Taphra except persistent: true for the bench connection. Package: Taphra 1.0 (raw/environment.json, taphra_src_sha256). Skeleton: the templates/skeleton starter of Taphra 1.0. Every page includes app/tmp/tphr_frozen.php and no YAML parser (raw/taphra/included-files-*.txt).

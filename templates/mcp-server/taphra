@@ -1,0 +1,8 @@
+<?php
+/**
+ * The Taphra command line: php taphra list
+ */
+
+require __DIR__ . '/app/Static/indexcommon.php';
+
+Taphra\Console\Application::boot()->run();

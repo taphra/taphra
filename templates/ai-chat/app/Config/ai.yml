@@ -1,0 +1,25 @@
+# AI provider. The key comes from the environment or .env (app/bootstrap.php
+# reads .env); never write it here.
+
+default_provider: anthropic
+
+providers:
+  anthropic:
+    api_key: "${ANTHROPIC_API_KEY}"
+    model: claude-opus-5-5
+    max_tokens: 4096
+
+  openai:
+    api_key: "${OPENAI_API_KEY}"
+    model: gpt-4o
+    max_tokens: 4096
+
+  # Local models, no key:
+  ollama:
+    base_url: "http://localhost:11434"
+    model: llama3
+
+# true writes every provider request, messages included, to
+# app/tmp/Log/ai.log (keys redacted). Off: chat messages are personal data.
+logging:
+  enabled: false

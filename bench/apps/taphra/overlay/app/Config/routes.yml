@@ -1,0 +1,10 @@
+# The skeleton's routes plus the four benchmark pages (all GET).
+
+GET:
+  /health: health/index
+  /hello: bench/hello
+  /json/{name}: benchApi/message/%1
+  /db: benchApi/db
+  /html: bench/html
+
+all:

@@ -1,0 +1,10 @@
+default:
+  type: beanstalkd
+  host: localhost
+  port: 11300
+
+emails:
+  type: beanstalkd
+  host: localhost
+  port: 11300
+  queue: email_queue

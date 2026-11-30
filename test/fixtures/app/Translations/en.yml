@@ -1,0 +1,5 @@
+bc18:
+  greeting: "Hello"
+  welcome: "Welcome, {name}!"
+  only_english: "English only"
+  items: "You have {count, plural, =0{no items} one{# item} other{# items}}."

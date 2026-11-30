@@ -1,0 +1,1 @@
+{"framework":"laravel","scenario":"db","path":"/db","server_cpu_usec":119163306,"loadavg":"10.22 8.84 5.73","wrk":{"duration_us":30052576,"requests":30738,"bytes":7124565,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":6280,"mean":31254.8,"stdev":3915.2,"max":62868,"p50":30793,"p75":33143,"p90":36002,"p99":43786,"p999":54866}}}

@@ -1,0 +1,23 @@
+FROM php:8.2-cli
+
+# SQLite for integration tests, zip for Composer
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        unzip \
+        libzip-dev \
+        libsqlite3-dev \
+    && docker-php-ext-install zip pdo pdo_sqlite \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+ENV COMPOSER_MEMORY_LIMIT=-1
+
+WORKDIR /app
+COPY composer.json ./
+COPY packages/ ./packages/
+COPY test/fixtures/app/ ./test/fixtures/app/
+RUN composer update --no-interaction --prefer-dist
+
+COPY . .
+
+CMD ["php", "vendor/bin/phpunit", "--configuration", "test/phpunit.xml", "--testsuite", "unit,integration"]

@@ -1,0 +1,1 @@
+{"framework":"symfony","scenario":"html","path":"/html","server_cpu_usec":39697694,"loadavg":"8.75 9.35 9.68","wrk":{"duration_us":10014972,"requests":30061,"bytes":64603233,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":7001,"mean":10668.5,"stdev":1530.3,"max":42437,"p50":10403,"p75":11139,"p90":12037,"p99":15075,"p999":32531}}}

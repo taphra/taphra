@@ -1,0 +1,6 @@
+# PHP 8.2 CLI with pdo_pgsql for the Taphra `pg` test suite. Built by bin/test.sh pg.
+FROM php:8.2-cli
+RUN apt-get update -qq \
+ && apt-get install -y -q git zip unzip libzip-dev libpq-dev \
+ && docker-php-ext-install zip pdo_pgsql > /dev/null \
+ && rm -rf /var/lib/apt/lists/*

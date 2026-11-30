@@ -1,0 +1,56 @@
+dev:
+  relational_db:
+    type: mysql
+    host: 127.0.0.1
+    port: 3306
+    name: articles
+    user: root
+    password: 
+    extra:
+      param.somepdoparam: somevalue
+      option.attr_emulate_prepares: 0
+
+  users:
+    type: mysql
+    host: 127.0.0.1
+    port: 3306
+#    name: taphra_test 
+    name: users
+    user: root
+    password: 
+    
+  document_db:
+    type: mongodb
+    host: 127.0.0.1
+    port: 27017
+    name: taphra 
+    user:
+    password:
+    extra:
+      param.mgparam: 1
+      option.mgoption: 0
+      
+  redis_db:
+    type: redis
+    host: 127.0.0.1
+#    port: 6379 #default port
+    password: 
+    database: 99
+    extra:
+      option.prefix: prefix
+    
+      
+all:
+  test_sqlite:
+    type: sqlite
+    name: /tmp/taphra_compat_test.db
+    host: ""
+    port: ""
+    user: ""
+    password: ""
+    extra: {}
+
+#prod:
+
+#stg:
+

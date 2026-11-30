@@ -1,0 +1,21 @@
+# The skeleton's connection plus the SQLite file shared by every framework in
+# the benchmark. `persistent` is set by the image build (TAPHRA_DB_PERSISTENT);
+# see bench/README.md.
+
+all:
+  app_master:
+    type: sqlite
+    host: ""
+    port: ""
+    name: Database/app.sqlite
+    user: ""
+    password: ""
+
+  bench:
+    type: sqlite
+    host: ""
+    port: ""
+    name: /data/bench.sqlite
+    user: ""
+    password: ""
+    persistent: false

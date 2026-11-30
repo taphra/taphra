@@ -1,0 +1,17 @@
+### Routes
+## NOTES: all routes should start with /, if not it will be added.
+
+all:
+#  /hello/(\d*): profile/index/%1
+#  /(.*): profile/index/%1
+  /index/(.*): index/%1
+  
+names:
+  index.show:   /index/{slug}
+  index.paged:  /index/{page:\d+}/items
+
+dev:
+
+stg:
+
+prod:

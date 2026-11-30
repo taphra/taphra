@@ -1,0 +1,39 @@
+# Taphra AI Configuration
+# Keys are loaded from environment variables (never commit real keys)
+
+default_provider: anthropic
+
+providers:
+  anthropic:
+    model:   claude-opus-4-6
+    api_key: "${ANTHROPIC_API_KEY}"
+    max_tokens: 4096
+    temperature: 1.0
+    base_url: https://api.anthropic.com/v1
+
+  openai:
+    model:   gpt-4o
+    api_key: "${OPENAI_API_KEY}"
+    max_tokens: 4096
+    temperature: 1.0
+    base_url: https://api.openai.com/v1
+
+  ollama:
+    model:   llama3
+    base_url: http://localhost:11434
+    max_tokens: 4096
+    temperature: 1.0
+
+agent:
+  max_iterations: 10
+  timeout_seconds: 120
+
+logging:
+  enabled: true
+  redact_fields: [api_key, authorization]
+
+rate_limiting:
+  enabled: true
+  requests_per_minute: 60
+  retry_attempts: 3
+  retry_base_delay_ms: 500

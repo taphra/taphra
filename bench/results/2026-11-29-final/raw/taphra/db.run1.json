@@ -1,0 +1,1 @@
+{"framework":"taphra","scenario":"db","path":"/db","server_cpu_usec":117557353,"loadavg":"10.40 7.30 4.57","wrk":{"duration_us":30022333,"requests":125723,"bytes":43472979,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":3371,"mean":7636.3,"stdev":903.3,"max":28213,"p50":7504,"p75":8082,"p90":8743,"p99":10534,"p999":12630}}}

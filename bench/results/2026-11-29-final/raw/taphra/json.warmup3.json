@@ -1,0 +1,1 @@
+{"framework":"taphra","scenario":"json","path":"/json/bench","server_cpu_usec":38913311,"loadavg":"9.95 9.61 9.90","wrk":{"duration_us":10005980,"requests":72808,"bytes":24827528,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":1728,"mean":4391.9,"stdev":675.0,"max":13863,"p50":4291,"p75":4744,"p90":5232,"p99":6509,"p999":8460}}}

@@ -1,0 +1,28 @@
+# Database connections. A DataStore names one with its $connection property
+# (AppDataStore uses app_master). Nothing connects until a DataStore is used.
+#
+# Sections: `all:` for every mode, `dev:` / `stg:` / `prod:` to override per
+# mode (APP_ENV). `php taphra` commands run in production mode unless APP_ENV
+# is set, so keep a connection the CLI needs (migrations) in `all:`.
+
+all:
+  # SQLite: one file, no server to run. `name` is relative to app/.
+  app_master:
+    type: sqlite
+    host: ""
+    port: ""
+    name: Database/app.sqlite
+    user: ""
+    password: ""
+
+# MySQL or MariaDB instead (PostgreSQL: type postgres, port 5432):
+#
+# prod:
+#   app_master:
+#     type: mysql
+#     host: 127.0.0.1
+#     port: 3306
+#     name: my_app
+#     user: my_app
+#     password: "secret"
+#     charset: utf8mb4

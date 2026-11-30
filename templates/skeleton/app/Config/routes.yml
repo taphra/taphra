@@ -1,0 +1,20 @@
+# Routes: URL path -> controller/action, in a section per HTTP method
+# (GET, POST, PUT, PATCH, DELETE), or in `all:` for any method.
+#
+#   GET:
+#     /about: pages/about              # PagesController::about()
+#     /posts/{id:\d+}: posts/show      # show($id); {id} alone matches any segment
+#   POST:
+#     /posts: posts/create
+#
+# Without a route, /controller/action reaches a public action (/ is
+# home/index, see default_controller in app.yml). Once a route binds an action
+# to some methods, other methods get a 405, so give every action that changes
+# data a POST, PUT, PATCH or DELETE route. With app.routing.strict (on in
+# app.yml) that is required: a POST reaches an action only through a POST:
+# route, and a GET never reaches an action such a route binds.
+
+GET:
+  /health: health/index
+
+all:

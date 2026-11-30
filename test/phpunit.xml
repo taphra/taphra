@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Taphra PHPUnit configuration (PHPUnit 11, PHP 8.2+). Run from the repository root:
+
+    php vendor/bin/phpunit -c test/phpunit.xml (then: testsuite unit, integration or pg)
+
+    integration needs pdo_sqlite; pg needs pdo_pgsql and the TAPHRA_PG_* variables
+    (bin/test.sh pg starts a throwaway PostgreSQL for it)
+
+  Test suites:
+    unit        - Fast unit tests: no DB, no network.
+    integration - Integration tests: SQLite, the fixture app in test/fixtures/app, php -S.
+    pg          - PostgreSQL round-trips; skipped unless TAPHRA_PG_* is set.
+    legacy      - The original tests: need MySQL/Redis and are not run in CI.
+    benchmark   - Performance regression tests: time/memory budgets.
+
+  CI runs unit, integration and pg (see .github/workflows/ci.yml).
+-->
+<phpunit
+    colors="true"
+    stopOnFailure="false"
+    bootstrap="bootstrap.php"
+    defaultTestSuite="unit,integration"
+>
+    <testsuites>
+        <!-- Fast unit tests: no external dependencies -->
+        <testsuite name="unit">
+            <directory suffix="Test.php">./unit</directory>
+        </testsuite>
+
+        <!-- Integration tests: require pdo_sqlite -->
+        <testsuite name="integration">
+            <directory suffix="Test.php">./integration</directory>
+        </testsuite>
+
+        <!-- PostgreSQL integration: requires pdo_pgsql and TAPHRA_PG_* env vars (bin/test.sh pg) -->
+        <testsuite name="pg">
+            <directory suffix="Test.php">./pg</directory>
+        </testsuite>
+
+        <!-- MySQL/MariaDB integration: requires pdo_mysql and TAPHRA_MYSQL_* env vars -->
+        <testsuite name="mysql">
+            <directory suffix="Test.php">./mysql</directory>
+        </testsuite>
+
+
+        <!-- Performance regression tests: assert time/memory budgets -->
+        <testsuite name="benchmark">
+            <directory suffix="Test.php">./benchmark</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <directory suffix=".php">../taphra/src</directory>
+            <directory suffix=".php">../packages/billing/src</directory>
+        </include>
+    </source>
+</phpunit>

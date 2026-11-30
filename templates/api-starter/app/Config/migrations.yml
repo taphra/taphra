@@ -1,0 +1,55 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Taphra Migration Configuration
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Commands:
+#   php taphra migrate              Run all pending up-migrations
+#   php taphra migrate:up [id]      Migrate up to a specific ID
+#   php taphra migrate:down [id]    Roll back to a specific ID
+#   php taphra migrate:rollback     Roll back the last batch
+#   php taphra migrate:reset        Roll back all, then run all
+#   php taphra migrate:status       Show migration state
+#   php taphra make:migration <desc> Scaffold a new migration file
+#
+#   Add --dry-run to any command to preview without executing.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Absolute path to the directory that contains migration files.
+# null = app/Migrations/  (default)
+path: null
+
+# How new migration file IDs are generated:
+#   timestamp:  YYYYMMDDHHmmss (default; no clashes between developers)
+#   sequential: 1, 2, 3 ...    (fine for a project with one developer)
+id_format: timestamp
+
+# ── State backend ─────────────────────────────────────────────────────────────
+#
+# Controls where the list of executed migrations is persisted.
+# Supported values: file | database
+#
+state:
+
+  # Active backend.  Switch to 'database' for team projects.
+  backend: file
+
+  # ── File backend ────────────────────────────────────────────────────────────
+  # Stores state as a JSON file next to your migration files.
+  # Automatically imports the old `last.migration` integer format on first run.
+  #
+  file:
+    # Path to the JSON state file.
+    # null = app/Migrations/migration_state.json  (default)
+    path: null
+
+  # ── Database backend ────────────────────────────────────────────────────────
+  # Stores state in a SQL table managed by Taphra's db package.
+  # The table is created automatically on first use.
+  # Recommended for teams: state lives in the DB, travels with backups,
+  # and is visible from every developer's workstation without file-sharing.
+  #
+  database:
+    # Connection key as defined in databases.yml.
+    connection: app_master
+    # Name of the migrations tracking table.
+    table: schema_migrations

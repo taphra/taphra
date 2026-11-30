@@ -1,0 +1,811 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Property Taphra\\Ai\\Builder\\AppBuilder\:\:\$onToolCall is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Ai/Builder/AppBuilder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between 2 and 2 will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: taphra/src/Ai/Builder/CommandPolicy.php
+
+		-
+			message: '#^Offset ''input_tokens'' on array\{input_tokens\: int, output_tokens\: int, cache_read_tokens\?\: int, cache_write_tokens\?\: int, uncached_input_tokens\?\: int, total_input_tokens\?\: int, reasoning_tokens\?\: int, server_tool_use\?\: array\<string, int\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Ai/Builder/TokenTrackingProvider.php
+
+		-
+			message: '#^Offset ''output_tokens'' on array\{input_tokens\: int, output_tokens\: int, cache_read_tokens\?\: int, cache_write_tokens\?\: int, uncached_input_tokens\?\: int, total_input_tokens\?\: int, reasoning_tokens\?\: int, server_tool_use\?\: array\<string, int\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Ai/Builder/TokenTrackingProvider.php
+
+		-
+			message: '#^Property Taphra\\Ai\\Builder\\Tools\\CreateFileTool\:\:\$projectRoot is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Ai/Builder/Tools/CreateFileTool.php
+
+		-
+			message: '#^Property Taphra\\Ai\\Builder\\Tools\\ListFilesTool\:\:\$projectRoot is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Ai/Builder/Tools/ListFilesTool.php
+
+		-
+			message: '#^Property Taphra\\Ai\\Builder\\Tools\\ReadFileTool\:\:\$projectRoot is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Ai/Builder/Tools/ReadFileTool.php
+
+		-
+			message: '#^Constructor of class Taphra\\Ai\\Builder\\Tools\\RunCommandTool has an unused parameter \$extraConfirm\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: taphra/src/Ai/Builder/Tools/RunCommandTool.php
+
+		-
+			message: '#^Property Taphra\\Ai\\Builder\\Tools\\UpdateFileTool\:\:\$projectRoot is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Ai/Builder/Tools/UpdateFileTool.php
+
+		-
+			message: '#^Call to an undefined static method Taphra\\Session\:\:read\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: taphra/src/Ai/SessionConversationStore.php
+
+		-
+			message: '#^Call to an undefined static method Taphra\\Session\:\:write\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: taphra/src/Ai/SessionConversationStore.php
+
+		-
+			message: '#^Trait Taphra\\Ai\\Traits\\AiSearchable is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: taphra/src/Ai/Traits/AiSearchable.php
+
+		-
+			message: '#^Trait Taphra\\Ai\\Traits\\AiSummarizable is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: taphra/src/Ai/Traits/AiSummarizable.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 2
+			path: taphra/src/ApiResource.php
+
+		-
+			message: '#^Instantiated class Firebase\\JWT\\Key not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Auth/JwtAuth.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Taphra\\Auth\\TaphraException is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 1
+			path: taphra/src/Auth/PolicyGate.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between ''App'' and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: taphra/src/Bus/QueryBus.php
+
+		-
+			message: '#^Constructor of class Taphra\\Cache\\APCCacher has an unused parameter \$config\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: taphra/src/Cache/APCCacher.php
+
+		-
+			message: '#^Method Taphra\\Logger\\AbstractLogger\:\:write\(\) invoked with 3 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: taphra/src/Cache/APCCacher.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\Cache\\CacheRules\:\:get\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Cache/Cache.php
+
+		-
+			message: '#^Method Taphra\\Logger\\AbstractLogger\:\:write\(\) invoked with 3 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 2
+			path: taphra/src/Cache/Cache.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 4
+			path: taphra/src/Cache/Cache.php
+
+		-
+			message: '#^Constructor of class Taphra\\Cache\\FileCacher has an unused parameter \$config\.$#'
+			identifier: constructor.unusedParameter
+			count: 1
+			path: taphra/src/Cache/FileCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$key\)\: Unexpected token "\<", expected type at offset 16 on line 2$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/FileCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$key\)\: Unexpected token "\<", expected type at offset 215 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/FileCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$value\)\: Unexpected token "\<", expected type at offset 40 on line 3$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/FileCacher.php
+
+		-
+			message: '#^PHPDoc tag @return with type mixed is not subtype of native type bool\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: taphra/src/Cache/FileCacher.php
+
+		-
+			message: '#^Call to method connect\(\) on an unknown class Taphra\\Cache\\Memcache\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^Default value of the parameter \#1 \$config \(string\) of method Taphra\\Cache\\MemcacheCacher\:\:__construct\(\) is incompatible with type array\.$#'
+			identifier: parameter.defaultValue
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^Instantiated class Taphra\\Cache\\Memcache not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^Method Taphra\\Logger\\AbstractLogger\:\:write\(\) invoked with 3 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$found\)\: Unexpected token "\<", expected type at offset 211 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$key\)\: Unexpected token "\<", expected type at offset 187 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$key$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$ttl$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$value$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(\<type\>\)\: Unexpected token "\<", expected type at offset 238 on line 7$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @return with type bool is incompatible with native type string\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Taphra\\Cache\\Exception is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 2
+			path: taphra/src/Cache/MemcacheCacher.php
+
+		-
+			message: '#^Default value of the parameter \#1 \$config \(string\) of method Taphra\\Cache\\RedisCacher\:\:__construct\(\) is incompatible with type array\.$#'
+			identifier: parameter.defaultValue
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^Method Taphra\\Logger\\AbstractLogger\:\:write\(\) invoked with 3 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$arguments with type mixed is not subtype of native type array\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$name with type mixed is not subtype of native type string\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$found\)\: Unexpected token "\<", expected type at offset 211 on line 6$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(\<type\> \$key\)\: Unexpected token "\<", expected type at offset 187 on line 5$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(\<type\>\)\: Unexpected token "\<", expected type at offset 238 on line 7$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @throws with type Taphra\\Cache\\Exception is not subtype of Throwable$#'
+			identifier: throws.notThrowable
+			count: 3
+			path: taphra/src/Cache/RedisCacher.php
+
+		-
+			message: '#^PHPDoc tag @var for property Taphra\\ConfigManager\:\:\$rawMap with type array\|false is not subtype of native type array\.$#'
+			identifier: property.phpDocType
+			count: 1
+			path: taphra/src/ConfigManager.php
+
+		-
+			message: '#^Parameter \#1 \$type of static method Taphra\\Cache\\Cache\:\:getInstance\(\) expects string, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: taphra/src/ConfigManager.php
+
+		-
+			message: '#^Parameter &\$key by\-ref type of method Taphra\\ConfigManager\:\:convertToMap\(\) expects string, \(int\|string\) given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: taphra/src/ConfigManager.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: taphra/src/Console/Application.php
+
+		-
+			message: '#^Offset ''skipped'' on array\{ok\: bool, actions\: array\<string\>, errors\: array\<string\>, skipped\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Console/Commands/AiBuildCommand.php
+
+		-
+			message: '#^Offset ''skipped'' on array\{ok\: bool, actions\: array\<string\>, errors\: array\<string\>, skipped\: array\<string\>\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Console/Commands/AiRollbackCommand.php
+
+		-
+			message: '#^While loop condition is always true\.$#'
+			identifier: while.alwaysTrue
+			count: 1
+			path: taphra/src/Console/Commands/DebugRequestCommand.php
+
+		-
+			message: '#^Offset string on non\-empty\-array\<array\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Console/Commands/MakeMcpCommand.php
+
+		-
+			message: '#^Property Taphra\\DataStore\:\:\$objectName \(string\) on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.property
+			count: 1
+			path: taphra/src/Console/Commands/MigrateDiffCommand.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between lowercase\-string and ''App'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: taphra/src/Console/Commands/OptimizeCommand.php
+
+		-
+			message: '#^Static method Taphra\\Queue\\Queue\:\:processJobs\(\) invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: taphra/src/Console/Commands/QueueListenCommand.php
+
+		-
+			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: taphra/src/Console/Commands/RouteOpenApiCommand.php
+
+		-
+			message: '#^Undefined variable\: \$port…$#'
+			identifier: variable.undefined
+			count: 2
+			path: taphra/src/Console/Commands/ServeCommand.php
+
+		-
+			message: '#^Property Taphra\\Console\\Commands\\SetupCommand\:\:\$helper \(Symfony\\Component\\Console\\Helper\\QuestionHelper\) does not accept Symfony\\Component\\Console\\Helper\\HelperInterface\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: taphra/src/Console/Commands/SetupCommand.php
+
+		-
+			message: '#^Dead catch \- Throwable is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: taphra/src/Console/Commands/TinkerCommand.php
+
+		-
+			message: '#^Call to method getIO\(\) on an unknown class Composer\\Script\\Event\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Console/PostInstall.php
+
+		-
+			message: '#^Parameter \$event of method Taphra\\Console\\PostInstall\:\:run\(\) has invalid type Composer\\Script\\Event\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Console/PostInstall.php
+
+		-
+			message: '#^Call to method getComposer\(\) on an unknown class Composer\\Script\\Event\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Console/PostInstallScript.php
+
+		-
+			message: '#^Call to method getIO\(\) on an unknown class Composer\\Script\\Event\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Console/PostInstallScript.php
+
+		-
+			message: '#^Parameter \$event of method Taphra\\Console\\PostInstallScript\:\:run\(\) has invalid type Composer\\Script\\Event\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Console/PostInstallScript.php
+
+		-
+			message: '#^Access to an undefined property Taphra\\Controller\:\:\$errors\.$#'
+			identifier: property.notFound
+			count: 2
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 2
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$output with type string is incompatible with native type bool\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(string         \<input type\="hidden" name\="_csrf_token" value\="\.\.\."\>\)\: Unexpected token "type", expected ''\>'' at offset 267 on line 8$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^PHPDoc tag @return with type mixed is not subtype of native type bool\|string\.$#'
+			identifier: return.phpDocType
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Parameter \#2 \$layout of method Taphra\\Controller\:\:fileDirectRender\(\) expects string\|null, false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Property Taphra\\Controller\:\:\$view \(Taphra\\View\) does not accept default value of type false\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Taphra\\Cache\\CacheRules\|null and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between string\|null and false will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: taphra/src/Controller.php
+
+		-
+			message: '#^Property Taphra\\Email\:\:\$mailer \(PHPMailer\\PHPMailer\\PHPMailer\) does not accept default value of type string\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: taphra/src/Email.php
+
+		-
+			message: '#^Access to an undefined property Taphra\\ErrorController\:\:\$errorArray\.$#'
+			identifier: property.notFound
+			count: 1
+			path: taphra/src/ErrorController.php
+
+		-
+			message: '#^Function _app_error_relayer not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: taphra/src/ErrorHandling.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: taphra/src/FormRequest.php
+
+		-
+			message: '#^If condition is always false\.$#'
+			identifier: if.alwaysFalse
+			count: 1
+			path: taphra/src/FrontController.php
+
+		-
+			message: '#^Property Taphra\\FrontController\:\:\$router \(Taphra\\Router\) does not accept default value of type string\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: taphra/src/FrontController.php
+
+		-
+			message: '#^Method Taphra\\Html\:\:const2PHPFlag\(\) should return string but returns int\.$#'
+			identifier: return.type
+			count: 3
+			path: taphra/src/Html.php
+
+		-
+			message: '#^PHPDoc tag @param has invalid value \(array/str \$attribute\)\: Unexpected token "/str", expected variable at offset 26 on line 3$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/HtmlElement.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$selfClose$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/HtmlElement.php
+
+		-
+			message: '#^Access to constant VERSION on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Call to method addDataSource\(\) on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 2
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Call to method getRequest\(\) on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 2
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Call to method getStorage\(\) on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Call to method requestEnded\(\) on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Call to method requestStarted\(\) on an unknown class Clockwork\\Clockwork\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Function clock not found\.$#'
+			identifier: function.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Instantiated class Clockwork\\DataSource\\PhpDataSource not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Property Taphra\\Http\\ClockworkMiddleware\:\:\$clockwork has unknown class Clockwork\\Clockwork as its type\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Http/ClockworkMiddleware.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: taphra/src/Http/SecurityHeadersMiddleware.php
+
+		-
+			message: '#^PHPDoc tag @var with type Nyholm\\Psr7\\Response\|Psr\\Http\\Message\\ResponseFactoryInterface is not subtype of native type Nyholm\\Psr7\\Response\.$#'
+			identifier: varTag.nativeType
+			count: 1
+			path: taphra/src/Http/WhoopsMiddleware.php
+
+		-
+			message: '#^Method Taphra\\Inflector\:\:getInstance\(\) should return static\(Taphra\\Inflector\) but returns Taphra\\Inflector\.$#'
+			identifier: return.type
+			count: 1
+			path: taphra/src/Inflector.php
+
+		-
+			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: taphra/src/LocationHelper.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$block$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/Lock/DatabaseLock.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$lockName$#'
+			identifier: parameter.notFound
+			count: 2
+			path: taphra/src/Lock/DatabaseLock.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$block$#'
+			identifier: parameter.notFound
+			count: 1
+			path: taphra/src/Lock/FileLock.php
+
+		-
+			message: '#^PHPDoc tag @param references unknown parameter\: \$lockName$#'
+			identifier: parameter.notFound
+			count: 2
+			path: taphra/src/Lock/FileLock.php
+
+		-
+			message: '#^Parameter \#2 \$data of function fwrite expects string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: taphra/src/Lock/FileLock.php
+
+		-
+			message: '#^Method Taphra\\Logger\\AbstractLogger\:\:getInstance\(\) should return static\(Taphra\\Logger\\AbstractLogger\) but return statement is missing\.$#'
+			identifier: return.missing
+			count: 1
+			path: taphra/src/Logger/AbstractLogger.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\DatabaseConnection\:\:execute\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: taphra/src/Migration.php
+
+		-
+			message: '#^Call to method execute\(\) on an unknown class SqlQuery\.$#'
+			identifier: class.notFound
+			count: 1
+			path: taphra/src/Migration/StateBackend/DatabaseStateBackend.php
+
+		-
+			message: '#^Parameter \#1 \$conn of class Taphra\\Migration\\StateBackend\\DatabaseStateBackend constructor expects Taphra\\SqlDatabaseConnection, Taphra\\DatabaseConnection given\.$#'
+			identifier: argument.type
+			count: 1
+			path: taphra/src/Migration/StateBackend/DatabaseStateBackend.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\Queue\\AbstractQueue\:\:clear\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Queue/QueueJobOrMessage.php
+
+		-
+			message: '#^Class Pheanstalk\\Pheanstalk constructor invoked with 2 parameters, 1 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: taphra/src/Queue/BeanstalkdQueue.php
+
+		-
+			message: '#^Property Taphra\\Queue\\DatabaseQueue\:\:\$conn \(Taphra\\SqlDatabaseConnection\) does not accept Taphra\\DatabaseConnection\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: taphra/src/Queue/DatabaseQueue.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\Queue\\AbstractQueue\:\:clear\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Queue/Queue.php
+
+		-
+			message: '#^PHPDoc tag @return with type Taphra\\Queue\\QueueJobOrMessage\|false is not subtype of native type Taphra\\Queue\\QueueJobOrMessage\|null\.$#'
+			identifier: return.phpDocType
+			count: 2
+			path: taphra/src/Queue/RedisQueue.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: taphra/src/Request.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: taphra/src/Router.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<3, max\> and 2 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: taphra/src/Router.php
+
+		-
+			message: '#^Offset 1 on array\{0\: non\-falsy\-string, 1\: non\-empty\-string, 2\?\: non\-empty\-string\}\|array\{non\-falsy\-string, '''', '''', non\-falsy\-string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: taphra/src/Router.php
+
+		-
+			message: '#^Property Taphra\\Router\:\:\$groups is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: taphra/src/Router.php
+
+		-
+			message: '#^Path in require_once\(\) "/srv/project/app/Console/Kernel\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: taphra/src/Schedule.php
+
+		-
+			message: '#^Path in require_once\(\) "/srv/project/app/Console\\Kernel\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: taphra/src/Schedule.php
+
+		-
+			message: '#^Path in require_once\(\) "/srv/project/app\\Console/Kernel\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: taphra/src/Schedule.php
+
+		-
+			message: '#^Path in require_once\(\) "/srv/project/app\\Console\\Kernel\.php" is not a file or it does not exist\.$#'
+			identifier: requireOnce.fileNotFound
+			count: 1
+			path: taphra/src/Schedule.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\DatabaseConnection\:\:deleteByKey\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Session/DatabaseSession.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\DatabaseConnection\:\:findByKey\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: taphra/src/Session/DatabaseSession.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\DatabaseConnection\:\:now\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Session/DatabaseSession.php
+
+		-
+			message: '#^Call to an undefined method Taphra\\DatabaseConnection\:\:updateByKey\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: taphra/src/Session/DatabaseSession.php
+
+		-
+			message: '#^Parameter \#1 \$connection of class Taphra\\SchemaBuilder constructor expects Taphra\\SqlDatabaseConnection, Taphra\\DatabaseConnection\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: taphra/src/Session/DatabaseSession.php
+
+		-
+			message: '#^Unsafe usage of new static\(\)\.$#'
+			identifier: new.static
+			count: 1
+			path: taphra/src/TaphraObject.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: taphra/src/View.php
+
+		-
+			message: '#^Instanceof between string and Taphra\\SafeString will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: taphra/src/View.php
+
+		-
+			message: '#^PHPDoc tag @return has invalid value \(string          \<input type\="hidden" name\="_csrf_token" value\="\.\.\."\>\)\: Unexpected token "type", expected ''\>'' at offset 321 on line 8$#'
+			identifier: phpDoc.parseError
+			count: 1
+			path: taphra/src/View.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: taphra/src/View.php
+
+		-
+			message: '#^Method Taphra\\Widget\:\:instance\(\) should return static\(Taphra\\Widget\) but returns object\.$#'
+			identifier: return.type
+			count: 1
+			path: taphra/src/Widget.php

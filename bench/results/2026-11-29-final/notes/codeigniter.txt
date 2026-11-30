@@ -1,0 +1,1 @@
+Measured right after the main run (16:00 to 16:08 UTC, same settings, raw/codeigniter/environment-rerun.json), with the image that serves each bench page once at build time so the config cache file is complete before OPcache compiles it. See bench/README.md, "CodeIgniter config cache".

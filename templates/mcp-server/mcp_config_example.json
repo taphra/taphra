@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "my-app": {
+      "command": "php",
+      "args": ["/absolute/path/to/my-app/taphra", "mcp:serve"]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+all:
+  
+  hash_salt: 'Y0URHA$H'
+  
+  database: 
+	  
+    relational_test_db:
+      type: mysql
+      host: 127.0.0.1
+      port: 3306
+      name: taphra
+      user: root
+      password: cozydev
+
+    document_test_db:
+      type: mongodb
+      host: 127.0.0.1
+      port: 27017
+      name: taphra
+      user:
+      password:
+
+  email:
+    
+    transport: smtp
+    queueName : app_email_queue
+      
+    smtp:
+      #if several hosts, separate with ;. Usernames and passwords should 
+      #be the same (PHPMailer limitation)
+      host: smtp.1and1.com
+      username:	emailagent@example.com
+      password: password	
+      port:	587
+      #tls or ssl
+      secure: tls
+      

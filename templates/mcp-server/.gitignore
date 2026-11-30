@@ -1,0 +1,13 @@
+vendor/
+.env
+*.local.php
+app/tmp/*
+!app/tmp/Log/
+!app/tmp/Filecache/
+app/tmp/Log/*
+!app/tmp/Log/.gitkeep
+app/tmp/Filecache/*
+!app/tmp/Filecache/.gitkeep
+app/Database/*.sqlite
+app/Migrations/migration_state.json
+app/Migrations/last.migration

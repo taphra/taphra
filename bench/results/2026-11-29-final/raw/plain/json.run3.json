@@ -1,0 +1,1 @@
+{"framework":"plain","scenario":"json","path":"/json/bench","server_cpu_usec":110991870,"loadavg":"9.01 9.76 10.01","wrk":{"duration_us":30099431,"requests":630691,"bytes":121723363,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":209,"mean":1524.7,"stdev":349.3,"max":10413,"p50":1461,"p75":1657,"p90":1899,"p99":2738,"p999":4396}}}

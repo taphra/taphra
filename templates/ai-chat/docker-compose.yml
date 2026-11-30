@@ -1,0 +1,19 @@
+# Development setup: http://127.0.0.1:8080 (published on this machine only).
+# ANTHROPIC_API_KEY and CHAT_PASSWORD come from your shell or from .env.
+services:
+  app:
+    build: .
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_ENV: dev
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    command: >
+      sh -c "composer install --no-interaction --prefer-dist &&
+             php taphra serve --host=0.0.0.0 --port=8080"
+
+volumes:
+  vendor:

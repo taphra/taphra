@@ -1,0 +1,1 @@
+LAYOUT_START|<?php echo $this->viewContent; ?>|LAYOUT_END

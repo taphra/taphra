@@ -1,0 +1,24 @@
+# Static analysis of the framework core: php vendor/bin/phpstan analyse
+#
+# phpstan-baseline.neon lists the errors that existed when the check was
+# turned on, so CI fails only on new ones. Fix an error, then regenerate the
+# baseline with: php vendor/bin/phpstan analyse --generate-baseline
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    # The lowest PHP version composer.json allows, whatever PHP runs the check.
+    phpVersion: 80200
+    paths:
+        - taphra/src
+    bootstrapFiles:
+        - test/phpstan/bootstrap.php
+    # Each app sets its own namespace: the bootstrap's 'App' is only a placeholder.
+    dynamicConstantNames:
+        - APP_NAMESPACE
+    scanFiles:
+        - taphra/helpers.php
+    tmpDir: .phpstan-cache
+    # Errors fixed elsewhere should not fail the check until the baseline is regenerated.
+    reportUnmatchedIgnoredErrors: false

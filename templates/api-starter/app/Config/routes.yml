@@ -1,0 +1,24 @@
+# Routes: URL path -> controller/action, in a section per HTTP method.
+# {id:\d+} matches digits and is passed to the action as its argument.
+# A path declared for some methods answers 405 to the others.
+
+GET:
+  /: home/index
+  /health: home/health
+  /api/auth/me: auth/me
+  /api/posts: posts/index
+  /api/posts/{id:\d+}: posts/show
+
+POST:
+  /api/auth/register: auth/register
+  /api/auth/login: auth/login
+  /api/posts: posts/create
+
+PUT:
+  /api/posts/{id:\d+}: posts/update
+
+PATCH:
+  /api/posts/{id:\d+}: posts/update
+
+DELETE:
+  /api/posts/{id:\d+}: posts/destroy

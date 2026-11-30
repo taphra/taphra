@@ -1,0 +1,37 @@
+app_name: mcp-server
+description: Taphra MCP server
+
+all:
+  default_controller: "mcp"
+  default_action: "health"
+
+  caching:
+    method: file
+
+  logging:
+    method: file
+
+  session:
+    method: file
+
+  # Strict routing: a POST (PUT, PATCH, DELETE) reaches an action only through
+  # a route of that method in routes.yml, and a GET never reaches an action
+  # that such a route binds (see the skeleton's app.yml).
+  routing:
+    strict: true
+
+dev:
+  display_errors: 1
+  error_reporting: E_ALL
+  protocol: http
+  domain: localhost:8000
+
+prod:
+  display_errors: 0
+  protocol: https
+  domain: example.com
+  # url() builds absolute links from this in production (never from the Host header).
+  base_url: https://example.com
+  # Behind a load balancer or reverse proxy, list its addresses so the client
+  # IP and HTTPS are read from X-Forwarded-For / X-Forwarded-Proto:
+  # trusted_proxies: [10.0.0.0/8]

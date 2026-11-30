@@ -1,0 +1,7 @@
+all:
+  autoload:
+    controllers: true
+    models: false
+    datastores: false
+    helpers: false
+    lib: false

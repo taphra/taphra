@@ -1,0 +1,24 @@
+# Development setup: the HTTP endpoint on http://127.0.0.1:8080/mcp
+# (published on this machine only). The token is TAPHRA_MCP_TOKEN from .env
+# (composer create-project writes one) or your shell; without a token of at
+# least 32 bytes every /mcp request gets a 401.
+services:
+  app:
+    build: .
+    volumes:
+      - .:/app
+      - vendor:/app/vendor
+    # Inside the container the server listens on all interfaces so this
+    # mapping can reach it.
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_ENV: dev
+      TAPHRA_MCP_TOKEN: ${TAPHRA_MCP_TOKEN:-}
+    command: >
+      sh -c "composer install --no-interaction --prefer-dist &&
+             php taphra migrate &&
+             php taphra serve --host=0.0.0.0 --port=8080"
+
+volumes:
+  vendor:

@@ -1,0 +1,1 @@
+First measurement, in the main run, with the image whose config cache file is filled by the first requests. OPcache kept a version without the configs of the json, db and html pages, so each of those requests rewrote the file. Kept to show the effect; not a valid CodeIgniter number.

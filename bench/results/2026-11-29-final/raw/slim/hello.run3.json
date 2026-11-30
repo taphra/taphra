@@ -1,0 +1,1 @@
+{"framework":"slim","scenario":"hello","path":"/hello","server_cpu_usec":118507004,"loadavg":"8.80 9.25 9.62","wrk":{"duration_us":30019476,"requests":160918,"bytes":29930748,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":1566,"mean":5964.4,"stdev":810.2,"max":15003,"p50":5826,"p75":6350,"p90":6977,"p99":8594,"p999":10637}}}
