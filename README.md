@@ -38,7 +38,7 @@ Much of Taphra started there: DataStores and their `Criteria` conditions, views,
 
 ## Built to be relied on
 
-- **Tested on every change.** About 2,000 tests on each of PHP 8.2, 8.3 and 8.4, a PostgreSQL suite against a real server, static analysis with PHPStan, end-to-end checks of the four starters (including CSRF, sign-in, token and rate-limit checks) and the five tutorials followed step by step. Every bug fixed before 1.0 has its own regression test. See [CI](https://github.com/taphra/taphra/actions/workflows/ci.yml).
+- **Tested on every change.** About 2,000 tests on each of PHP 8.2, 8.3 and 8.4, a PostgreSQL suite against a real server, static analysis with PHPStan, end-to-end checks of the four starters (including CSRF, sign-in, token and rate-limit checks) and the five tutorials followed step by step. Bugs fixed before 1.0 have their own regression tests. See [CI](https://github.com/taphra/taphra/actions/workflows/ci.yml).
 - **Built on proven packages.** Symfony Console, YAML and Process, Doctrine Inflector, Whoops, Predis, Nyholm PSR-7 and PHPMailer, installed about 5.7 billion times between them on Packagist ([the list](https://taphra.dev/why/#foundations)).
 - **Semantic versioning.** No breaking changes within 1.x, fixes in patch releases, and security reports handled as described in [SECURITY.md](SECURITY.md).
 
