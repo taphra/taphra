@@ -320,11 +320,14 @@ print_r($rows);
 $one = $db->query('SELECT title FROM posts WHERE id = ?', false, false, [1]);
 echo $one['title'], "\n";                                          // Post number 1
 
-// execute($sql, array $params = []) for writes
-$db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'Kept']);
+// execute($sql, array $params = []) for writes: returns the number of rows changed
+echo $db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'Kept']), "\n";        // 1
+echo $db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'No such post']), "\n"; // 0
 ```
 
 Pass `false` as `$withAliases` to get flat rows; with `true` (the default) each row is grouped by table name.
+
+`execute()` returns the number of rows the statement changed, as the database reports it, with or without parameters. A conditional update can use it to tell whether it applied: `UPDATE ... WHERE status = 'pending'` returns 0 when another request changed the row first. MySQL counts the rows whose values actually changed, so an UPDATE that sets the values a row already has returns 0 there.
 
 ## Input safety
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- `execute()` on an SQL connection returns the number of rows the statement changed when it has parameters too; it used to add one per value row, so an UPDATE that matched nothing returned 1. A statement run once per value row now sums the rows of every run in `affectedRows()`. (#2)
+
 ## [1.0.0] - 2026-11-30
 
 The first public release.
