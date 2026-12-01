@@ -1,7 +1,9 @@
 <?php
 namespace Taphra\Ai\Mcp;
 
+use Psr\Http\Message\ServerRequestInterface;
 use Taphra\Ai\AiConfig;
+use Taphra\Http\ControllerDispatchMiddleware;
 use Taphra\RestController;
 
 /**
@@ -171,13 +173,36 @@ abstract class McpController extends RestController
     }
 
     // ── Request access (overridable for tests and other runtimes) ─────────────
+    //
+    // On the standard entry (new FrontController()) the request is read from
+    // $_SERVER and php://input. On the PSR-15 entry (ActionDispatcherMiddleware,
+    // which HttpTestCase uses) the PSR-7 request being dispatched is read too,
+    // so its headers and body reach the endpoint even when they are not in
+    // the superglobals.
 
+    /**
+     * The HTTP method of the request: the dispatched PSR-7 request's, else
+     * $_SERVER['REQUEST_METHOD'].
+     *
+     * @return string  Upper case, GET when unknown.
+     */
     protected function mcpRequestMethod(): string
     {
+        $request = $this->mcpDispatchedRequest();
+        if ($request !== null) {
+            return strtoupper($request->getMethod());
+        }
         return strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
     }
 
-    /** @return array<string, string> */
+    /**
+     * The request headers, with lowercase names: those in $_SERVER (HTTP_*,
+     * CONTENT_TYPE, CONTENT_LENGTH, and Authorization from getallheaders() or
+     * REDIRECT_HTTP_AUTHORIZATION when a server hides it), with the headers
+     * of the dispatched PSR-7 request on top when there is one.
+     *
+     * @return array<string, string>
+     */
     protected function mcpRequestHeaders(): array
     {
         $headers = [];
@@ -202,14 +227,41 @@ abstract class McpController extends RestController
         if (!isset($headers['authorization']) && isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
             $headers['authorization'] = (string) $_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
         }
+        $request = $this->mcpDispatchedRequest();
+        if ($request !== null) {
+            foreach ($request->getHeaders() as $name => $values) {
+                $headers[strtolower((string) $name)] = implode(', ', $values);
+            }
+        }
         return $headers;
     }
 
     /**
-     * The raw request body (php://input).
+     * The raw request body: the dispatched PSR-7 request's body when there
+     * is one and it is not empty, else php://input.
+     *
+     * @return string
      */
     protected function mcpRequestBody(): string
     {
+        $request = $this->mcpDispatchedRequest();
+        if ($request !== null) {
+            $body = (string) $request->getBody();
+            if ($body !== '') {
+                return $body;
+            }
+        }
         return (string) file_get_contents('php://input');
+    }
+
+    /**
+     * The PSR-7 request being dispatched on the PSR-15 entry, or null on the
+     * standard entry.
+     *
+     * @return ServerRequestInterface|null
+     */
+    private function mcpDispatchedRequest(): ?ServerRequestInterface
+    {
+        return ControllerDispatchMiddleware::currentRequest();
     }
 }

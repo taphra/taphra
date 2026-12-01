@@ -31,6 +31,24 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
     /** @var Psr17Factory */
     private $factory;
 
+    /** @var ServerRequestInterface|null The request whose action is running (see currentRequest()). */
+    private static ?ServerRequestInterface $current = null;
+
+    /**
+     * The PSR-7 request whose action is running on the PSR-15 entry
+     * (ActionDispatcherMiddleware, which HttpTestCase uses), or null on the
+     * standard entry (new FrontController()) and outside an action. Lets code
+     * that reads the request from the superglobals and php://input (such as
+     * McpController) read the headers and body of the request being handled.
+     *
+     * @internal
+     * @return ServerRequestInterface|null
+     */
+    public static function currentRequest(): ?ServerRequestInterface
+    {
+        return self::$current;
+    }
+
     /**
      * Bind the resolved route: the controller and action to run and the
      * arguments captured from the URL.
@@ -72,8 +90,13 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
     }
 
     /**
-     * Execute the controller action and return a PSR-7 response.
+     * Execute the controller action and return a PSR-7 response. While the
+     * action runs, currentRequest() returns $request.
      * The $handler parameter is intentionally unused — this is the terminal.
+     *
+     * @param ServerRequestInterface  $request  The request to answer.
+     * @param RequestHandlerInterface $handler  Not called.
+     * @return ResponseInterface
      */
     public function process(
         ServerRequestInterface  $request,
@@ -82,6 +105,8 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
         $statusCode = 200;
         $body       = '';
 
+        $previous      = self::$current;
+        self::$current = $request;
         ob_start();
         try {
             if ($this->controller === '' && $this->action === '') {
@@ -114,6 +139,8 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
             } else {
                 [$statusCode, $body] = $this->serverError($request, $e);
             }
+        } finally {
+            self::$current = $previous;
         }
 
         $stream = $this->factory->createStream($body);

@@ -347,4 +347,52 @@ $call = $http->handle('POST', $auth + ['Mcp-Session-Id' => $session], json_encod
 echo $call->status, ' ', json_decode($call->body, true)['result']['structuredContent']['status'], "\n";   // 200 paid
 ```
 
-To test the whole endpoint with routing and your `authorizeMcp()`, send requests through the app with `HttpTestCase` (see [testing](testing.md)).
+To test the whole endpoint with routing and your `authorizeMcp()`, send requests through the app with `HttpTestCase` (see [testing](testing.md)). On that entry `McpController` reads the headers and the body of the request the test sends. This test uses the `/mcp` routes above and a token set for the test:
+
+```php
+<?php
+// test/Http/OrderMcpTest.php
+use Taphra\Testing\HttpTestCase;
+
+class OrderMcpTest extends HttpTestCase
+{
+    private const TOKEN = 'test-token-0123456789abcdef0123456789abcdef';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        putenv('TAPHRA_MCP_TOKEN=' . self::TOKEN);
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('TAPHRA_MCP_TOKEN');
+        parent::tearDown();
+    }
+
+    public function testFindOrder(): void
+    {
+        $auth = ['Authorization' => 'Bearer ' . self::TOKEN];
+
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
+            ->assertUnauthorized();
+
+        $started = $this->postJson('/mcp', [
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize',
+            'params'  => ['protocolVersion' => '2025-11-25'],
+        ], $auth)->assertOk();
+        $session = $auth + ['Mcp-Session-Id' => $started->getHeader('Mcp-Session-Id')];
+
+        $this->postJson('/mcp', [
+            'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call',
+            'params'  => ['name' => 'find_order', 'arguments' => ['id' => 2]],
+        ], $session)
+            ->assertOk()
+            ->assertJsonPath('result.structuredContent.customer', 'Linus');
+
+        $this->delete('/mcp', [], $session)->assertStatus(204);
+    }
+}
+```
+
+Sessions are files in `app/tmp/mcp_sessions` here too; to keep them in memory during tests, override `mcpSessionStore()` in a test subclass of the controller.
