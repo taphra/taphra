@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - `execute()` on an SQL connection returns the number of rows the statement changed when it has parameters too; it used to add one per value row, so an UPDATE that matched nothing returned 1. A statement run once per value row now sums the rows of every run in `affectedRows()`. (#2)
+- `DatabaseConnection::load()` returns the connection the DataStores of that name share (it opened a new one on every call), so raw SQL on it inside `DataStore::transaction()` is part of the transaction, as the docs say; an in-memory SQLite database is now the same one for both. The new `DatabaseConnection::loadNew()` opens a separate connection, which the database lock, queue and session drivers use. (#3)
 
 ## [1.0.0] - 2026-11-30
 

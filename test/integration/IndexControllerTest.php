@@ -54,6 +54,10 @@ class IndexControllerTest extends TestCase
     protected function setUp(): void
     {
         FrontController::$skipAutoDispatch = true;
+        // DatabaseConnection::load() returns the connection the DataStores
+        // share, kept for the process: start each test with a new one, so an
+        // in-memory database starts empty.
+        \Taphra\DataStore::flushConnections();
         $this->ctrl = new IndexController();
     }
 

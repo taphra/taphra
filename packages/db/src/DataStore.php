@@ -74,13 +74,10 @@ abstract class DataStore {
   private static $configResolver    = null;
 
   /**
-   * Relational connections shared by every DataStore on the same named
-   * connection (see init()). Cleared by flushConnections().
-   * @var array<string, SqlDatabaseConnection>
+   * Set when this instance uses a shared SQL connection (see init()): its
+   * connection name and a hash of its settings.
+   * @var string|null
    */
-  private static array $sharedConnections = [];
-
-  /** @var string|null  Key of this instance's entry in $sharedConnections */
   protected ?string $sharedConnectionKey = null;
   /** @var callable|null */
   private static $schemaCacheRead   = null;
@@ -107,11 +104,14 @@ abstract class DataStore {
   public static function getConfigResolver(): ?callable { return self::$configResolver; }
 
   /**
-   * Drop the shared relational connections so the next DataStore reconnects.
-   * Call from test setUp() when the database file or config changes under a
-   * connection name, or in a long-lived worker to recover from a dead handle.
+   * Drop the shared relational connections so the next DataStore (and the
+   * next DatabaseConnection::load()) reconnects. Call from test setUp() when
+   * the database file or config changes under a connection name, or in a
+   * long-lived worker to recover from a dead handle.
+   *
+   * @return void
    */
-  public static function flushConnections(): void { self::$sharedConnections = []; }
+  public static function flushConnections(): void { DatabaseConnection::flushShared(); }
   /**
    * Cache table definitions: $read(string $key) returns the cached
    * definition or false, $write(string $key, array $definition) stores it.
@@ -476,19 +476,12 @@ abstract class DataStore {
 
       case DatabaseConnection::ARCHETYPE_RELATIONAL:
           // One PDO handle per named connection per process. Every DataStore on
-          // the same connection shares it, so DataStore::transaction() and the
-          // writes made inside its callback run on the same handle (they used to
-          // run on separate handles and only "worked" on MySQL via persistent
-          // connections). Keyed by name + config so a reconfigured name gets a
-          // fresh handle.
-          $key = $this->connection . ':' . md5(serialize($this->connectionInfo));
-          $this->sharedConnectionKey = $key;
-          if (!isset(self::$sharedConnections[$key])) {
-            self::$sharedConnections[$key] = new SqlDatabaseConnection($this->connectionInfo['type'],
-                                                           $this->connectionInfo['host'], $this->connectionInfo['port'],$this->connectionInfo['name'], $this->connectionInfo['charset'],
-                                                           $this->connectionInfo['user'], $this->connectionInfo['password'],"",$this->connectionInfo['persistent'],$this->connectionInfo['extra']);
-          }
-          $this->connectionObj     = self::$sharedConnections[$key];
+          // the same connection shares it, and so does DatabaseConnection::load(),
+          // so DataStore::transaction() and the writes made inside its callback
+          // (raw SQL on load() included) run on the same handle. Keyed by name +
+          // settings so a reconfigured name gets a fresh handle.
+          $this->sharedConnectionKey = $this->connection . ':' . md5(serialize($this->connectionInfo));
+          $this->connectionObj     = DatabaseConnection::shared($this->connection, $this->connectionInfo);
           $this->connectionManager = new SqlConnectionManager($this->connectionObj);break;
 
 
@@ -2201,14 +2194,16 @@ abstract class DataStore {
   }
 
   /**
+   * Close this DataStore's connection. An SQL connection is shared with every
+   * DataStore on the same name and with DatabaseConnection::load(): it is
+   * forgotten first, so the next DataStore reconnects instead of receiving a
+   * closed object.
    *
+   * @return void
    */
   public function closeConnection() {
-    // The handle is shared with every DataStore on this connection name: drop
-    // it from the registry first so the next DataStore reconnects instead of
-    // receiving a closed object.
-    if ($this->sharedConnectionKey !== null) {
-      unset(self::$sharedConnections[$this->sharedConnectionKey]);
+    if ($this->sharedConnectionKey !== null && $this->connectionObj instanceof DatabaseConnection) {
+      DatabaseConnection::flushShared($this->connectionObj);
     }
     $this->connectionManager->close();
   }

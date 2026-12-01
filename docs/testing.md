@@ -155,6 +155,8 @@ The bootstrap above sends the `app_master` connection to `app/tmp/test.sqlite`. 
 
 SQLite is fast enough to rebuild the schema per test. To test against MySQL or PostgreSQL, point the connection at a dedicated test database in the bootstrap instead.
 
+The DataStores and `DatabaseConnection::load()` keep one connection per name for the whole test run. An in-memory SQLite database (`name: ':memory:'`) therefore keeps its tables from one test to the next; call `\Taphra\DataStore::flushConnections()` in `setUp()` for an empty one per test, or after replacing the database file.
+
 ## Logged-in users
 
 Tests run in one PHP process, so `Auth::login()` before a request logs the user in for that request. Log out in `tearDown()` so the next test starts as a guest.

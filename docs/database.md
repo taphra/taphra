@@ -50,7 +50,9 @@ The YAML files are not templated: to keep a production password out of the repos
 \Taphra\Config::set('databases.app_master.password', (string) getenv('DB_PASSWORD'));
 ```
 
-`DatabaseConnection::load('app_master')` returns the connection object for code that needs it directly (the SchemaBuilder, SqlQuery, raw SQL). All DataStores on one connection name share one PDO handle per process.
+`DatabaseConnection::load('app_master')` returns the connection object for code that needs it directly (the SchemaBuilder, SqlQuery, raw SQL). All DataStores on one connection name share one PDO handle per process, and `load()` returns that same connection: SQL run on it inside a [transaction](#transactions) is part of the transaction. It stays open for the process (in FrankenPHP worker mode, for the request) until `DataStore::flushConnections()`. Do not `close()` it while DataStores still use it: they hold the same object. After a `close()`, the next `load()` and the DataStores created after it open a new connection.
+
+`DatabaseConnection::loadNew('app_master')` opens a separate connection, for work that must stay out of the application's transactions. Taphra's database lock, queue and session drivers open theirs this way. With `persistent: true`, PDO can hand the new connection the same pooled handle, which then shares an open transaction anyway; set `persistent: false` on a connection that needs separate handles.
 
 ## Migrations
 
@@ -300,7 +302,7 @@ echo PostDataStore::where('title', 'Rolled back')->count(), "\n";   // 0
 echo PostDataStore::all()->count(), "\n";                           // 9
 ```
 
-Every DataStore on the same connection shares the transaction, because they share one PDO handle. Transactions do not nest: call `transaction()` once, at the outer level. On the connection object the same steps are `beginTransaction()`, `commit()` and `rollback()`.
+Every DataStore on the same connection shares the transaction, because they share one PDO handle; so does raw SQL on `DatabaseConnection::load()` for that connection name. Transactions do not nest: call `transaction()` once, at the outer level. On the connection object the same steps are `beginTransaction()`, `commit()` and `rollback()`.
 
 ## Raw SQL on the connection
 

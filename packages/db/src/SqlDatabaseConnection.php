@@ -1202,9 +1202,15 @@ SQL;
 
   /**
    * Drop the PDO handle, which closes the connection once nothing else holds
-   * it. A persistent connection stays open in PDO's pool.
+   * it. A persistent connection stays open in PDO's pool. When this is the
+   * shared connection of its name (see DatabaseConnection::load()), it is
+   * forgotten too, so the next load() or DataStore opens a new one; objects
+   * that still hold this one cannot run queries any more.
+   *
+   * @return void
    */
   public function close() {
+    self::flushShared($this);
     $this->pdoInstance = null;
   }
 

@@ -25,7 +25,7 @@ Values are bound as `?` parameters. Column names given to `orderBy()`, `groupBy(
 
 ## Setup
 
-`SqlQuery` takes a connection. In a Taphra app, `DatabaseConnection::load()` opens one by name from `app/Config/databases.yml`; a DataStore's own connection is `$ds->connectionManager->getConnection()`.
+`SqlQuery` takes a connection. In a Taphra app, `DatabaseConnection::load()` returns one by name from `app/Config/databases.yml`: the same connection the DataStores on that name use, also returned by `$ds->connectionManager->getConnection()`.
 
 ```php
 use Taphra\DatabaseConnection;
