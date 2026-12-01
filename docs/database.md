@@ -50,7 +50,9 @@ The YAML files are not templated: to keep a production password out of the repos
 \Taphra\Config::set('databases.app_master.password', (string) getenv('DB_PASSWORD'));
 ```
 
-`DatabaseConnection::load('app_master')` returns the connection object for code that needs it directly (the SchemaBuilder, SqlQuery, raw SQL). All DataStores on one connection name share one PDO handle per process.
+`DatabaseConnection::load('app_master')` returns the connection object for code that needs it directly (the SchemaBuilder, SqlQuery, raw SQL). All DataStores on one connection name share one PDO handle per process, and `load()` returns that same connection: SQL run on it inside a [transaction](#transactions) is part of the transaction. It stays open for the process (in FrankenPHP worker mode, for the request) until `DataStore::flushConnections()`. Do not `close()` it while DataStores still use it: they hold the same object. After a `close()`, the next `load()` and the DataStores created after it open a new connection.
+
+Taphra's database lock, queue and session drivers open separate connections of their own, so their work stays out of the application's transactions. With `persistent: true`, PDO can hand such a connection the same pooled handle, which then shares an open transaction anyway; set `persistent: false` on a connection that needs separate handles.
 
 ## Migrations
 
@@ -300,7 +302,7 @@ echo PostDataStore::where('title', 'Rolled back')->count(), "\n";   // 0
 echo PostDataStore::all()->count(), "\n";                           // 9
 ```
 
-Every DataStore on the same connection shares the transaction, because they share one PDO handle. Transactions do not nest: call `transaction()` once, at the outer level. On the connection object the same steps are `beginTransaction()`, `commit()` and `rollback()`.
+Every DataStore on the same connection shares the transaction, because they share one PDO handle; so does raw SQL on `DatabaseConnection::load()` for that connection name. Transactions do not nest: call `transaction()` once, at the outer level. On the connection object the same steps are `beginTransaction()`, `commit()` and `rollback()`.
 
 ## Raw SQL on the connection
 
@@ -320,11 +322,14 @@ print_r($rows);
 $one = $db->query('SELECT title FROM posts WHERE id = ?', false, false, [1]);
 echo $one['title'], "\n";                                          // Post number 1
 
-// execute($sql, array $params = []) for writes
-$db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'Kept']);
+// execute($sql, array $params = []) for writes: returns the number of rows changed
+echo $db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'Kept']), "\n";        // 1
+echo $db->execute('UPDATE posts SET status = ? WHERE title = ?', ['published', 'No such post']), "\n"; // 0
 ```
 
 Pass `false` as `$withAliases` to get flat rows; with `true` (the default) each row is grouped by table name.
+
+`execute()` returns the number of rows the statement changed, as the database reports it, with or without parameters. A conditional update can use it to tell whether it applied: `UPDATE ... WHERE status = 'pending'` returns 0 when another request changed the row first. MySQL counts the rows whose values actually changed, so an UPDATE that sets the values a row already has returns 0 there.
 
 ## Input safety
 

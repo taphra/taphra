@@ -39,7 +39,10 @@ class DatabaseLock extends AbstractLock {
   protected $fileLength = 0;
 
   /**
-   * Open the connection named by app.lock.config for this lock.
+   * Open the connection named by app.lock.config for this lock: a connection
+   * of its own (DatabaseConnection::loadNew()), not the one the DataStores
+   * share, so the lock is not part of the application's transaction and each
+   * lock object is its own holder.
    *
    * @throws TaphraException When app.lock.config is empty or missing.
    * @throws ConfigurationException When that connection is not MySQL, MariaDB, PostgreSQL, SQLite or Redis.
@@ -50,7 +53,7 @@ class DatabaseLock extends AbstractLock {
       throw new TaphraException("database lock requested but app.lock.config is empty or non-existent");
     }
 
-    $this->dbConn = SqlDatabaseConnection::load($dbConfig);
+    $this->dbConn = SqlDatabaseConnection::loadNew($dbConfig);
     if (!$this->dbConn instanceof SqlDatabaseConnection && !$this->dbConn instanceof KeyValDatabaseConnection) {
       throw new ConfigurationException(
         "app.lock.config '$dbConfig' is a " . get_class($this->dbConn) . " connection; database locks need "

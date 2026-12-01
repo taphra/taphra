@@ -32,11 +32,12 @@ trait Timestamps
     protected $timestampFormat = 'datetime';
 
     /**
-     * Inject timestamps into data before every save().
-     * This overrides DataStore::beforeSave().
+     * Inject timestamps into data before every save(), then run the parent
+     * class's beforeSave(), which serialises the cast columns (an `object` or
+     * `array` cast back to JSON, and so on).
      *
-     * @param  mixed $data
-     * @return bool  Always true (allows save to proceed).
+     * @param  mixed $data  The data being saved.
+     * @return bool  What the parent's beforeSave() returns (false cancels the save).
      */
     public function beforeSave(mixed $data): bool
     {
@@ -52,6 +53,12 @@ trait Timestamps
             $this->activeRecord[$this->createdAtColumn] = $now;
         }
 
+        // The trait's method replaces DataStore::beforeSave() in the class
+        // that uses it; call it, as the docs ask of every override.
+        $parent = get_parent_class(self::class);
+        if ($parent !== false && method_exists($parent, 'beforeSave')) {
+            return parent::beforeSave($data);
+        }
         return true;
     }
 
@@ -59,6 +66,11 @@ trait Timestamps
     // Helper
     // -------------------------------------------------------------------------
 
+    /**
+     * The current time in $timestampFormat: a Unix time, or 'Y-m-d H:i:s'.
+     *
+     * @return string|int
+     */
     private function currentTimestamp(): string|int
     {
         if ($this->timestampFormat === 'unix') {

@@ -49,6 +49,10 @@ class DatabaseSession extends AbstractSession implements \SessionUpdateTimestamp
   protected $closed = false;
 
   /**
+   * Open the session store's connection: one of its own
+   * (DatabaseConnection::loadNew()), because close() closes it, and the
+   * connection the DataStores share must stay open.
+   *
    * @param  string $dbConnection  Connection name from databases.yml.
    * @param  int    $timeOut       Session lifetime in seconds (default: 1800).
    * @throws TaphraException      If the connection config is missing or the DB type is unsupported.
@@ -65,11 +69,11 @@ class DatabaseSession extends AbstractSession implements \SessionUpdateTimestamp
 
     if ($this->archetype === DatabaseConnection::ARCHETYPE_RELATIONAL) {
       $this->table = Config::get('app.session.table') ?: 'sessions';
-      $this->conn  = DatabaseConnection::load($dbConnection);
+      $this->conn  = DatabaseConnection::loadNew($dbConnection);
       $this->createTable();
 
     } elseif ($this->archetype === DatabaseConnection::ARCHETYPE_KEYVAL) {
-      $this->conn = DatabaseConnection::load($dbConnection);
+      $this->conn = DatabaseConnection::loadNew($dbConnection);
 
     } else {
       throw new TaphraException(
@@ -87,7 +91,7 @@ class DatabaseSession extends AbstractSession implements \SessionUpdateTimestamp
    */
   public function open(string $path, string $name): bool {
     if ($this->closed) {
-      $this->conn   = DatabaseConnection::load($this->dbConnection);
+      $this->conn   = DatabaseConnection::loadNew($this->dbConnection);
       $this->closed = false;
     }
     return true;

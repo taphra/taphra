@@ -53,7 +53,7 @@ use Taphra\Console\Commands\MakeHandlerCommand;
 
 class Application extends SymfonyApplication
 {
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
 
     /**
      * Register the built-in commands, then the app's commands from app/Console/,

@@ -14,13 +14,13 @@ Taphra follows [semantic versioning](https://semver.org) from 1.0.0:
 
 Two exceptions to the rule, stated where they apply:
 
-- Features marked as a preview may change in a minor release. In 1.0.0 that is the [AI builder](ai-builder.md) (`ai:build`, `ai:fix`, `ai:rollback`).
+- Features marked as a preview may change in a minor release. In 1.0 that is the [AI builder](ai-builder.md) (`ai:build`, `ai:fix`, `ai:rollback`).
 - A security fix can change behaviour in a patch release when keeping the old behaviour would leave apps exposed. The release notes say so.
 
 Require the framework with a caret constraint (`"taphra/taphra": "^1.0"`, what the skeleton does) to receive minor and patch releases with `composer update`.
 
 ```bash
-php taphra --version            # Taphra 1.0.0
+php taphra --version            # Taphra 1.0.1
 composer show taphra/taphra     # the installed version and its dependencies
 ```
 

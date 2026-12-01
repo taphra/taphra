@@ -211,12 +211,150 @@ abstract class DatabaseConnection extends DbObject {
   }
 
   /**
-   * Loads a connection by name as defined in databases.yml
+   * SQL connections shared per process, by connection name and settings. Every
+   * DataStore on a connection name and load() take that name's connection
+   * from here, so they share one PDO handle and its transaction. Emptied by
+   * flushShared() (DataStore::flushConnections() calls it); close() takes a
+   * connection out.
    *
-   * @param mixed $dbConfigName
+   * @var array<string, SqlDatabaseConnection>
+   */
+  private static array $sharedConnections = [];
+
+  /**
+   * The connection named $dbConfigName in databases.yml (or in the resolver
+   * given to setConfigResolver() or DataStore::configure()).
+   *
+   * An SQL connection is the one every DataStore on that name uses: one PDO
+   * handle per process, so SQL run on it inside DataStore::transaction() is
+   * part of the transaction. It stays open until DataStore::flushConnections()
+   * or its close(). Document and key-value connections (MongoDB, Redis) are
+   * opened again on every call. For a separate SQL connection, use loadNew().
+   *
+   * @param string $dbConfigName  The connection name.
    * @return DatabaseConnection
+   * @throws DbException  When there is no configuration for the name, or its type is unknown.
    */
   static public function load($dbConfigName) {
+    $dbInfo = self::configFor($dbConfigName);
+    if (self::isRelationalType($dbInfo['type'])) {
+      return self::shared((string) $dbConfigName, $dbInfo);
+    }
+    return self::connectWith($dbInfo);
+  }
+
+  /**
+   * Open a new connection named $dbConfigName, separate from the shared one
+   * load() returns: a transaction begun on one is not seen by the other, and
+   * closing one leaves the other open. For work that must stay out of the
+   * application's transaction, such as locks. With `persistent: true` PDO may
+   * still reuse its pooled handle for the same settings, and then the handle
+   * (and an open transaction) is shared anyway; set `persistent: false` on a
+   * connection that needs handles of its own.
+   *
+   * @internal Used by Taphra's lock, queue and session drivers; not part of the 1.0 public API.
+   *
+   * @param string $dbConfigName  The connection name.
+   * @return DatabaseConnection
+   * @throws DbException  When there is no configuration for the name, or its type is unknown.
+   */
+  static public function loadNew($dbConfigName) {
+    return self::connectWith(self::configFor($dbConfigName));
+  }
+
+  /**
+   * The shared SQL connection for $dbConfigName with the settings $dbInfo:
+   * opened on the first call, then the same object for every caller until
+   * flushShared() or its close(). Used by load() and DataStore::init().
+   *
+   * @internal
+   * @param string $dbConfigName  The connection name.
+   * @param array  $dbInfo        Its settings (databases.yml keys: type, host, port, name, charset, user, password, persistent, extra).
+   * @return SqlDatabaseConnection
+   * @throws DbException  When the connection cannot be opened.
+   */
+  static public function shared(string $dbConfigName, array $dbInfo): SqlDatabaseConnection {
+    // Values are passed on as given (a missing key as null), as load() and
+    // DataStore::init() did before they shared this code.
+    $settings = [
+      'type'       => $dbInfo['type'] ?? null,
+      'host'       => $dbInfo['host'] ?? null,
+      'port'       => $dbInfo['port'] ?? null,
+      'name'       => $dbInfo['name'] ?? null,
+      'charset'    => $dbInfo['charset'] ?? 'utf8',
+      'user'       => $dbInfo['user'] ?? null,
+      'password'   => $dbInfo['password'] ?? null,
+      'persistent' => $dbInfo['persistent'] ?? true,
+      'extra'      => $dbInfo['extra'] ?? [],
+    ];
+    // Keyed by name and settings, so a name whose settings change gets a new connection.
+    $key = $dbConfigName . ':' . md5(serialize($settings));
+    if (!isset(self::$sharedConnections[$key])) {
+      self::$sharedConnections[$key] = new SqlDatabaseConnection(
+        $settings['type'], $settings['host'], $settings['port'], $settings['name'], $settings['charset'],
+        $settings['user'], $settings['password'], "", $settings['persistent'], $settings['extra']
+      );
+    }
+    return self::$sharedConnections[$key];
+  }
+
+  /**
+   * Forget the shared SQL connections, or only $connection, so the next load()
+   * or DataStore opens a new one. Code that already holds a connection keeps
+   * it, open. DataStore::flushConnections() calls this.
+   *
+   * @internal
+   * @param DatabaseConnection|null $connection  The connection to forget; null forgets them all.
+   * @return void
+   */
+  static public function flushShared(?DatabaseConnection $connection = null): void {
+    if ($connection === null) {
+      self::$sharedConnections = [];
+      return;
+    }
+    foreach (self::$sharedConnections as $key => $shared) {
+      if ($shared === $connection) {
+        unset(self::$sharedConnections[$key]);
+      }
+    }
+  }
+
+  /**
+   * Whether $typeStr (a databases.yml type) is an SQL database.
+   *
+   * @param string $typeStr  The type, e.g. "mysql".
+   * @return bool
+   */
+  static private function isRelationalType($typeStr): bool {
+    $types = array_flip(self::$TYPES_STRINGS);
+    return isset($types[$typeStr]) && self::dbArcheType($types[$typeStr]) === self::ARCHETYPE_RELATIONAL;
+  }
+
+  /**
+   * Open a new connection of the class $dbInfo's type calls for.
+   *
+   * @param array $dbInfo  Settings with the defaults of configFor() applied.
+   * @return DatabaseConnection
+   * @throws DbException  When the type is unknown or the connection cannot be opened.
+   */
+  static private function connectWith(array $dbInfo) {
+    $driver = "";
+    $className = self::classNameFromDatabaseType($dbInfo['type']);
+    return new $className(
+              $dbInfo['type'], $dbInfo['host'],$dbInfo['port'],$dbInfo['name'],$dbInfo['charset'],
+              $dbInfo['user'], $dbInfo['password'],$driver,$dbInfo['persistent'],$dbInfo['extra']
+           );
+  }
+
+  /**
+   * The settings of the connection $dbConfigName, with the defaults of the
+   * optional keys (persistent: true, charset: utf8, extra: []).
+   *
+   * @param string $dbConfigName  The connection name.
+   * @return array
+   * @throws DbException  When there is no configuration for the name.
+   */
+  static private function configFor($dbConfigName): array {
     if (self::$configResolver !== null) {
       $dbInfo = (self::$configResolver)($dbConfigName);
     } elseif (class_exists('\Taphra\Config')) {
@@ -236,12 +374,7 @@ abstract class DatabaseConnection extends DbObject {
     $dbInfo['persistent'] = isset($dbInfo['persistent']) ? $dbInfo['persistent'] : true;
     $dbInfo['charset'] = isset($dbInfo['charset']) ? $dbInfo['charset'] : "utf8";
     $dbInfo['extra'] = isset($dbInfo['extra']) ? $dbInfo['extra'] : [];
-    $driver = "";
-    $className = self::classNameFromDatabaseType($dbInfo['type']);
-    return new $className(
-              $dbInfo['type'], $dbInfo['host'],$dbInfo['port'],$dbInfo['name'],$dbInfo['charset'],
-              $dbInfo['user'], $dbInfo['password'],$driver,$dbInfo['persistent'],$dbInfo['extra']
-           );
+    return $dbInfo;
   }
 
   /**

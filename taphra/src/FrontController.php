@@ -47,13 +47,21 @@ class FrontController extends TaphraObject
     /** @var array<string, true>|null lower-cased names of the public methods the base controller classes declare */
     private static ?array $nonActionNames = null;
 
+    /** @var array<string, true>|null lower-cased names of the methods ErrorController declares, for its subclasses */
+    private static ?array $errorControllerNames = null;
+
     /**
      * Whether a URL may run $method on $controller as an action.
      *
      * Only public, non-static methods that the application's own controller classes declare are actions. The public
-     * helpers and hooks of the base classes (Controller, RestController, TaphraObject), and any override of them, are
-     * not; neither are names starting with an underscore, magic methods, or methods that carry an MCP attribute (those
-     * are reached through the MCP server, never through a URL).
+     * helpers and hooks of the base classes (Controller, RestController, TaphraObject, and for an error controller
+     * ErrorController, whose onError() renders errors), and any override of them, are not; neither are names starting
+     * with an underscore, magic methods, or methods that carry an MCP attribute (those are reached through the MCP
+     * server, never through a URL).
+     *
+     * @param object $controller  The controller instance.
+     * @param string $method      The method name the URL asks for.
+     * @return bool
      */
     public static function isDispatchableAction(object $controller, string $method): bool
     {
@@ -61,17 +69,17 @@ class FrontController extends TaphraObject
             return false;
         }
         if (self::$nonActionNames === null) {
-            self::$nonActionNames = [];
-            foreach ([Controller::class, RestController::class, TaphraObject::class] as $base) {
-                // Protected helpers count too: a subclass that makes one public
-                // (overriding redirect() as public, say) does not turn it into an action.
-                foreach ((new \ReflectionClass($base))->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PROTECTED) as $m) {
-                    self::$nonActionNames[strtolower($m->getName())] = true;
-                }
-            }
+            self::$nonActionNames = self::methodNamesOf([Controller::class, RestController::class, TaphraObject::class]);
         }
         if (isset(self::$nonActionNames[strtolower($method)])) {
             return false;
+        }
+        if ($controller instanceof ErrorController) {
+            // Only for error controllers: another controller may name an action onError().
+            self::$errorControllerNames ??= self::methodNamesOf([ErrorController::class]);
+            if (isset(self::$errorControllerNames[strtolower($method)])) {
+                return false;
+            }
         }
         $ref = new \ReflectionMethod($controller, $method);
         if (!$ref->isPublic() || $ref->isStatic() || $ref->isAbstract()) {
@@ -91,6 +99,25 @@ class FrontController extends TaphraObject
             }
         }
         return true;
+    }
+
+    /**
+     * The lower-cased names of the public and protected methods of $classes.
+     * Protected helpers count too: a subclass that makes one public
+     * (overriding redirect() as public, say) does not turn it into an action.
+     *
+     * @param list<class-string> $classes
+     * @return array<string, true>
+     */
+    private static function methodNamesOf(array $classes): array
+    {
+        $names = [];
+        foreach ($classes as $base) {
+            foreach ((new \ReflectionClass($base))->getMethods(\ReflectionMethod::IS_PUBLIC | \ReflectionMethod::IS_PROTECTED) as $m) {
+                $names[strtolower($m->getName())] = true;
+            }
+        }
+        return $names;
     }
 
     /**

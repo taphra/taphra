@@ -359,9 +359,15 @@ SQL;
   }
 
   /**
+   * Run a write statement: SQL text, a list of SQL texts, or a prepared
+   * statement ['sqlWithParams' => string, 'values' => array] whose values are
+   * bound ('multi' => true: 'values' holds one value list per execution).
+   * Afterwards affectedRows() is the number of rows the statement changed,
+   * summed over every execution (the driver's rowCount()).
    *
-   * @param <type> $st
-   * @return <type>
+   * @param string|array $st  The statement.
+   * @return bool  True when every execution succeeded.
+   * @throws DbException  When the statement cannot be prepared or run.
    */
   public function executeStatement($st) {
 
@@ -375,11 +381,16 @@ SQL;
       // (multi-row UPDATE). Otherwise 'values' is a single flat list — even when
       // its first element is an array (JSON value), which the old is_array()
       // sniff mistook for a row.
-      $valRows = !empty($st['multi']) ? $st['values'] : [$st['values']];
+      $valRows  = !empty($st['multi']) ? $st['values'] : [$st['values']];
+      $affected = 0;
       foreach ($valRows as $valRow) {
         $success = $success && $this->statementExecute($stObj, $valRow);
-        if ($success) $this->affectedRows++;
+        if ($success) {
+          // statementExecute() set affectedRows to this execution's rowCount().
+          $affected += (int) $this->affectedRows;
+        }
       }
+      $this->affectedRows = $affected;
     } else {
 
       if (is_string($st))  {
@@ -554,10 +565,15 @@ SQL;
   }
 
   /**
-   * execute direct sql statement and returns nb. of affected rows
+   * Run an SQL statement and return the number of rows it changed (inserted,
+   * updated or deleted), as the driver reports it. With $params the statement
+   * is prepared and the values are bound to its '?' (or ':name')
+   * placeholders; without, it runs as written.
    *
-   * @param <type> $sql
-   * @return <type>
+   * @param string $sql     The statement.
+   * @param array  $params  Values for the placeholders.
+   * @return int|false  The affected rows (false only when the driver reports a failure without an exception).
+   * @throws DbException  When the statement fails.
    */
   public function execute($sql, array $params = []) {
     $this->emit('before_execute', ['sql' => $sql, 'connection' => $this]);
@@ -1081,8 +1097,7 @@ SQL;
           }
       }
 
-      // Execute the prepared statement directly so we get the exact rowCount()
-      // without executeStatement()'s per-row affectedRows++ double-count.
+      // Run the prepared statement here and return its rowCount().
       try {
           $stObj = $this->pdoInstance->prepare($stmt['sqlWithParams']);
           if ($stObj === false) {
@@ -1187,9 +1202,15 @@ SQL;
 
   /**
    * Drop the PDO handle, which closes the connection once nothing else holds
-   * it. A persistent connection stays open in PDO's pool.
+   * it. A persistent connection stays open in PDO's pool. When this is the
+   * shared connection of its name (see DatabaseConnection::load()), it is
+   * forgotten too, so the next load() or DataStore opens a new one; objects
+   * that still hold this one cannot run queries any more.
+   *
+   * @return void
    */
   public function close() {
+    self::flushShared($this);
     $this->pdoInstance = null;
   }
 

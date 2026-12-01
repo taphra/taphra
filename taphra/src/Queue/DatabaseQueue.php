@@ -45,6 +45,10 @@ class DatabaseQueue extends AbstractQueue
     private bool $tableEnsured = false;
 
     /**
+     * Open the queue's connection: one of its own (DatabaseConnection::loadNew()),
+     * not the one the DataStores share, so reserving a job runs in its own
+     * transaction whatever the application or a job does on the shared one.
+     *
      * @param array $config  Keys: connection (databases.yml name, default "default"),
      *                             autoMigrate (bool, default true)
      */
@@ -52,7 +56,7 @@ class DatabaseQueue extends AbstractQueue
     {
         $connectionName    = $config['connection'] ?? 'default';
         $this->autoMigrate = (bool) ($config['autoMigrate'] ?? true);
-        $this->conn        = DatabaseConnection::load($connectionName);
+        $this->conn        = DatabaseConnection::loadNew($connectionName);
     }
 
     // -------------------------------------------------------------------------

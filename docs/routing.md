@@ -28,7 +28,7 @@ When no declared route matches, the path itself names the action:
 
 The first segment, with its first letter upper-cased, plus `Controller` gives the class in `App\Controllers`. For a multi-word controller use the class's own casing in URLs and route targets (`blogPost/index` for `BlogPostController`): class files are found by exact name.
 
-Only public methods that your own controller classes declare are actions. The helpers and hooks of the base classes are not reachable from a URL, even when a subclass overrides them: `/post/redirect`, `/post/csrf`, `/post/sse`, `/post/json` and `/post/beforeAction` all answer 404. Static methods, methods whose name starts with `_`, and methods carrying an MCP attribute (`#[McpTool]` and the others, see [MCP server](mcp.md)) are not actions either.
+Only public methods that your own controller classes declare are actions. The helpers and hooks of the base classes are not reachable from a URL, even when a subclass overrides them: `/post/redirect`, `/post/csrf`, `/post/sse`, `/post/json` and `/post/beforeAction` all answer 404, and so does `/appError/onError` on an error controller (a subclass of `Taphra\ErrorController`). Static methods, methods whose name starts with `_`, and methods carrying an MCP attribute (`#[McpTool]` and the others, see [MCP server](mcp.md)) are not actions either.
 
 ## Declaring routes
 
@@ -188,6 +188,8 @@ The method can be `'ALL'`. The group's routes can also be given per method: `['G
 ## Route groups and middleware
 
 A group gives its routes a common prefix and a list of PSR-15 middleware class names. The middleware runs before the action on both entries the app can use (the default `index.php`, and a PSR-15 pipeline, below). A middleware that returns its own response (a 401, a 429) stops the request there.
+
+A route path in a group is added to the prefix, and a trailing slash is dropped, because request paths never end with one. So `GET /` in the `admin` group above is the group's own page, `/admin`, and `GET /reports/` answers `/admin/reports`.
 
 <!-- file: app/Middleware/RequireToken.php -->
 ```php

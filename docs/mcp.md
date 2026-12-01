@@ -191,13 +191,13 @@ Prompts: 1
   summarise_order
 ```
 
-`php taphra mcp:serve` then reads JSON-RPC messages from stdin and writes one JSON line per response to stdout, until stdin closes. It serves every class under `app/Controllers` (subfolders included, `.php` or `.class.php`, namespaced or not) that has MCP methods, and every concrete `McpController` subclass. Only MCP messages go to stdout: anything a method prints, PHP warnings and uncaught errors go to stderr. The server name in `initialize` is `app_name` from `app/Config/app.yml`.
+`php taphra mcp:serve` then reads JSON-RPC messages from stdin and writes one JSON line per response to stdout, until stdin closes. It serves every class under `app/Controllers` (subfolders included, `.php` or `.class.php`, namespaced or not) that has MCP methods, and every concrete `McpController` subclass. Only MCP messages go to stdout: anything a method prints, PHP warnings and uncaught errors go to stderr. The server name in `initialize` is `app_name` from `app/Config/app.yml`, unless an `McpController` subclass sets other options with `mcpServerOptions()` (see [Serving over HTTP](#serving-over-http)): `mcp:serve` uses them too, so both transports describe the server the same way.
 
 A session from a client, one message per line (responses shortened):
 
 ```
 > {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}
-< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false},"prompts":{"listChanged":false}},"serverInfo":{"name":"my-app","version":"1.0.0"}}}
+< {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false},"prompts":{"listChanged":false}},"serverInfo":{"name":"my-app","version":"1.0.1"}}}
 > {"jsonrpc":"2.0","method":"notifications/initialized"}
 > {"jsonrpc":"2.0","id":2,"method":"tools/list"}
 < {"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_order","description":"Find one order by id.","inputSchema":{"type":"object","properties":{"id":{"type":"integer","description":"Order id"}},"required":["id"]},"annotations":{"readOnlyHint":true}}]}}
@@ -290,7 +290,7 @@ mcp:
   allowed_origins: ["https://app.example.com"]
 ```
 
-Sessions are JSON files in `app/tmp/mcp_sessions`, ended after an hour without a request; at most 1000 are open at a time. With several web servers behind a load balancer, override `mcpSessionStore()` to return a shared store (any `McpSessionStoreInterface`), or use sticky sessions. Override `mcpServerOptions()` to set the `name`, `version`, `title`, `instructions` or `page_size` the server reports; over HTTP the name defaults to "Taphra MCP Server".
+Sessions are JSON files in `app/tmp/mcp_sessions`, ended after an hour without a request; at most 1000 are open at a time. With several web servers behind a load balancer, override `mcpSessionStore()` to return a shared store (any `McpSessionStoreInterface`), or use sticky sessions. Override `mcpServerOptions()` to set the `name`, `version`, `title`, `instructions` or `page_size` the server reports; over HTTP the name defaults to "Taphra MCP Server". `php taphra mcp:serve` reports the same options (with several `McpController` subclasses, their options are merged in file order, a later file winning for the same key).
 
 ## Testing MCP code
 
@@ -347,4 +347,52 @@ $call = $http->handle('POST', $auth + ['Mcp-Session-Id' => $session], json_encod
 echo $call->status, ' ', json_decode($call->body, true)['result']['structuredContent']['status'], "\n";   // 200 paid
 ```
 
-To test the whole endpoint with routing and your `authorizeMcp()`, send requests through the app with `HttpTestCase` (see [testing](testing.md)).
+To test the whole endpoint with routing and your `authorizeMcp()`, send requests through the app with `HttpTestCase` (see [testing](testing.md)). On that entry `McpController` reads the headers and the body of the request the test sends. This test uses the `/mcp` routes above and a token set for the test:
+
+```php
+<?php
+// test/Http/OrderMcpTest.php
+use Taphra\Testing\HttpTestCase;
+
+class OrderMcpTest extends HttpTestCase
+{
+    private const TOKEN = 'test-token-0123456789abcdef0123456789abcdef';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        putenv('TAPHRA_MCP_TOKEN=' . self::TOKEN);
+    }
+
+    protected function tearDown(): void
+    {
+        putenv('TAPHRA_MCP_TOKEN');
+        parent::tearDown();
+    }
+
+    public function testFindOrder(): void
+    {
+        $auth = ['Authorization' => 'Bearer ' . self::TOKEN];
+
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])
+            ->assertUnauthorized();
+
+        $started = $this->postJson('/mcp', [
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize',
+            'params'  => ['protocolVersion' => '2025-11-25'],
+        ], $auth)->assertOk();
+        $session = $auth + ['Mcp-Session-Id' => $started->getHeader('Mcp-Session-Id')];
+
+        $this->postJson('/mcp', [
+            'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call',
+            'params'  => ['name' => 'find_order', 'arguments' => ['id' => 2]],
+        ], $session)
+            ->assertOk()
+            ->assertJsonPath('result.structuredContent.customer', 'Linus');
+
+        $this->delete('/mcp', [], $session)->assertStatus(204);
+    }
+}
+```
+
+Sessions are files in `app/tmp/mcp_sessions` here too; to keep them in memory during tests, override `mcpSessionStore()` in a test subclass of the controller.

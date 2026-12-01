@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-01
+
+A bug-fix release; see the [upgrade note](docs/upgrade/1.0.0-1.0.1.md) for the two fixes that change behaviour.
+
+### Fixed
+
+- `execute()` on an SQL connection returns the number of rows the statement changed when it has parameters too; it used to add one per value row, so an UPDATE that matched nothing returned 1. A statement run once per value row now sums the rows of every run in `affectedRows()`. (#2)
+- `DatabaseConnection::load()` returns the connection the DataStores of that name share (it opened a new one on every call), so raw SQL on it inside `DataStore::transaction()` is part of the transaction, as the docs say; an in-memory SQLite database is now the same one for both. The database lock, queue and session drivers keep separate connections of their own. See the [upgrade note](docs/upgrade/1.0.0-1.0.1.md). (#3)
+- An MCP endpoint can be tested with `HttpTestCase`, as the MCP guide says: on the PSR-15 entry `McpController` reads the headers and body of the request being dispatched, which it used to miss (every test request got 401 or 400). The standard entry still reads `$_SERVER` and `php://input`. (#6)
+- A route group's `GET /` entry is the group's own page (`/inbox` for the prefix `/inbox`): group routes drop a trailing slash, which no request path has, so the entry used to never match. (#4)
+- `php taphra mcp:serve` describes the server with the `mcpServerOptions()` of the `McpController` subclasses it finds (title, instructions and the rest), as the HTTP endpoint does; it used to read `app.app_name` only. (#7)
+- The `Timestamps` trait's `beforeSave()` calls the parent `beforeSave()`, so a DataStore that uses it serialises its casts on save again (an `object` cast failed with "Object of class stdClass could not be converted to string"), and a base class's hook runs. (#8)
+- `ErrorController::onError()` is no longer reachable by URL: on an error controller, `GET /appError/onError` answers 404 instead of running the hook without its argument and logging a 500. Other controllers can still have an action named `onError`. (#13)
+
+### Changed
+
+- The package descriptions on Packagist no longer contain long dashes.
+
 ## [1.0.0] - 2026-11-30
 
 The first public release.
@@ -104,5 +122,6 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/taphra/taphra/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/taphra/taphra/releases/tag/v1.0.0
