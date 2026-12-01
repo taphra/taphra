@@ -272,14 +272,16 @@ abstract class DatabaseConnection extends DbObject {
    * @throws DbException  When the connection cannot be opened.
    */
   static public function shared(string $dbConfigName, array $dbInfo): SqlDatabaseConnection {
+    // Values are passed on as given (a missing key as null), as load() and
+    // DataStore::init() did before they shared this code.
     $settings = [
-      'type'       => $dbInfo['type'] ?? '',
-      'host'       => $dbInfo['host'] ?? '',
-      'port'       => $dbInfo['port'] ?? '',
-      'name'       => $dbInfo['name'] ?? '',
+      'type'       => $dbInfo['type'] ?? null,
+      'host'       => $dbInfo['host'] ?? null,
+      'port'       => $dbInfo['port'] ?? null,
+      'name'       => $dbInfo['name'] ?? null,
       'charset'    => $dbInfo['charset'] ?? 'utf8',
-      'user'       => $dbInfo['user'] ?? '',
-      'password'   => $dbInfo['password'] ?? '',
+      'user'       => $dbInfo['user'] ?? null,
+      'password'   => $dbInfo['password'] ?? null,
       'persistent' => $dbInfo['persistent'] ?? true,
       'extra'      => $dbInfo['extra'] ?? [],
     ];
