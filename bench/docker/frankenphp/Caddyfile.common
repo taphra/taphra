@@ -1,0 +1,9 @@
+# Shared by every worker-mode app: no admin API, no HTTPS, no access log,
+# and exactly WORKERS PHP threads, all of them workers.
+{
+	admin off
+	auto_https off
+	frankenphp {
+		num_threads {$WORKERS}
+	}
+}

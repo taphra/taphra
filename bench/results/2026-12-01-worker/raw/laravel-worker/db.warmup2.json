@@ -1,0 +1,1 @@
+{"framework":"laravel-worker","scenario":"db","path":"/db","server_cpu_usec":38386380,"loadavg":"10.78 9.40 8.92","wrk":{"duration_us":10015443,"requests":23311,"bytes":4657170,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":1424,"mean":13813.1,"stdev":5029.9,"max":68325,"p50":13358,"p75":16359,"p90":19771,"p99":27902,"p999":53413}}}

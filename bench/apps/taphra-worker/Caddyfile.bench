@@ -1,0 +1,13 @@
+import /bench/Caddyfile.common
+
+# The skeleton's own worker entry point, as its docblock configures it.
+:8080 {
+	root * /app/app/Static
+	php_server {
+		index frankenphp-worker.php
+		worker {
+			file /app/app/Static/frankenphp-worker.php
+			num {$WORKERS}
+		}
+	}
+}

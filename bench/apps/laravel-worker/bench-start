@@ -1,0 +1,5 @@
+#!/bin/sh
+# Octane starts FrankenPHP with its own Caddyfile. The log level hides the per-request access
+# log, as no app in the benchmark writes one; Octane's other defaults stay, including a worker
+# reload every 500 requests.
+exec php artisan octane:frankenphp --host=127.0.0.1 --port=8080 --workers="$WORKERS" --max-requests=500 --log-level=WARN

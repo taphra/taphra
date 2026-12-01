@@ -1,0 +1,9 @@
+Running 30s test @ http://127.0.0.1:8080/hello
+  4 threads and 32 connections
+  Thread Stats   Avg      Stdev     Max   +/- Stdev
+    Latency     5.60ms  699.21us  12.44ms   74.80%
+    Req/Sec     1.43k    85.71     1.75k    71.50%
+  171360 requests in 30.02s, 30.40MB read
+Requests/sec:   5707.62
+Transfer/sec:      1.01MB
+JSON {"duration_us":30023039,"requests":171360,"bytes":31872960,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":786,"mean":5601.1,"stdev":699.2,"max":12435,"p50":5498,"p75":5942,"p90":6457,"p99":7925,"p999":9346}}

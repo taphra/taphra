@@ -1,0 +1,3 @@
+/app/public/index.php
+/app/templates/items.php
+/app/templates/layout.php

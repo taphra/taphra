@@ -1,0 +1,11 @@
+{
+    "packages": 3,
+    "package_versions": {
+        "codeigniter4/framework": "v4.7.6",
+        "laminas/laminas-escaper": "2.19.0",
+        "psr/log": "3.0.2"
+    },
+    "vendor_bytes": 4146614,
+    "vendor_php_files": 716,
+    "vendor_files": 781
+}
