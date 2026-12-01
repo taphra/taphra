@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `DatabaseConnection::load()` returns the connection the DataStores of that name share (it opened a new one on every call), so raw SQL on it inside `DataStore::transaction()` is part of the transaction, as the docs say; an in-memory SQLite database is now the same one for both. The new `DatabaseConnection::loadNew()` opens a separate connection, which the database lock, queue and session drivers use. (#3)
 - An MCP endpoint can be tested with `HttpTestCase`, as the MCP guide says: on the PSR-15 entry `McpController` reads the headers and body of the request being dispatched, which it used to miss (every test request got 401 or 400). The standard entry still reads `$_SERVER` and `php://input`. (#6)
 - A route group's `GET /` entry is the group's own page (`/inbox` for the prefix `/inbox`): group routes drop a trailing slash, which no request path has, so the entry used to never match. (#4)
+- `php taphra mcp:serve` describes the server with the `mcpServerOptions()` of the `McpController` subclasses it finds (title, instructions and the rest), as the HTTP endpoint does; it used to read `app.app_name` only. (#7)
 
 ## [1.0.0] - 2026-11-30
 

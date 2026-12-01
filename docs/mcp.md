@@ -191,7 +191,7 @@ Prompts: 1
   summarise_order
 ```
 
-`php taphra mcp:serve` then reads JSON-RPC messages from stdin and writes one JSON line per response to stdout, until stdin closes. It serves every class under `app/Controllers` (subfolders included, `.php` or `.class.php`, namespaced or not) that has MCP methods, and every concrete `McpController` subclass. Only MCP messages go to stdout: anything a method prints, PHP warnings and uncaught errors go to stderr. The server name in `initialize` is `app_name` from `app/Config/app.yml`.
+`php taphra mcp:serve` then reads JSON-RPC messages from stdin and writes one JSON line per response to stdout, until stdin closes. It serves every class under `app/Controllers` (subfolders included, `.php` or `.class.php`, namespaced or not) that has MCP methods, and every concrete `McpController` subclass. Only MCP messages go to stdout: anything a method prints, PHP warnings and uncaught errors go to stderr. The server name in `initialize` is `app_name` from `app/Config/app.yml`, unless an `McpController` subclass sets other options with `mcpServerOptions()` (see [Serving over HTTP](#serving-over-http)): `mcp:serve` uses them too, so both transports describe the server the same way.
 
 A session from a client, one message per line (responses shortened):
 
@@ -290,7 +290,7 @@ mcp:
   allowed_origins: ["https://app.example.com"]
 ```
 
-Sessions are JSON files in `app/tmp/mcp_sessions`, ended after an hour without a request; at most 1000 are open at a time. With several web servers behind a load balancer, override `mcpSessionStore()` to return a shared store (any `McpSessionStoreInterface`), or use sticky sessions. Override `mcpServerOptions()` to set the `name`, `version`, `title`, `instructions` or `page_size` the server reports; over HTTP the name defaults to "Taphra MCP Server".
+Sessions are JSON files in `app/tmp/mcp_sessions`, ended after an hour without a request; at most 1000 are open at a time. With several web servers behind a load balancer, override `mcpSessionStore()` to return a shared store (any `McpSessionStoreInterface`), or use sticky sessions. Override `mcpServerOptions()` to set the `name`, `version`, `title`, `instructions` or `page_size` the server reports; over HTTP the name defaults to "Taphra MCP Server". `php taphra mcp:serve` reports the same options (with several `McpController` subclasses, their options are merged in file order, a later file winning for the same key).
 
 ## Testing MCP code
 

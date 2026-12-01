@@ -33,12 +33,19 @@ use Taphra\Ai\Mcp\McpStdioServer;
  *     }
  *   }
  *
+ * The server describes itself with app.app_name as its name and the
+ * mcpServerOptions() of the McpController subclasses it finds (name,
+ * version, title, instructions, page_size), as the HTTP endpoint does.
+ *
  * `php taphra mcp:serve --list` prints what would be served and exits.
  */
 #[AsCommand(name: 'mcp:serve')]
 class McpServeCommand extends Command
 {
     protected static $defaultName = 'mcp:serve';
+
+    /** @var array<string, mixed> The mcpServerOptions() of the controllers buildDiscovery() found, merged in file order. */
+    private array $controllerServerOptions = [];
 
     /**
      * Declare the --list option.
@@ -89,14 +96,18 @@ class McpServeCommand extends Command
     }
 
     /**
-     * Discover every MCP capability under the app's controllers directory.
+     * Discover every MCP capability under the app's controllers directory, and
+     * keep the server options of the McpController subclasses found there for
+     * serverOptions().
      *
-     * @return array{0: McpDiscovery, 1: string[]}
+     * @param string|null $directory  The folder to search; APP_CTRL_PATH when null.
+     * @return array{0: McpDiscovery, 1: string[]}  The capabilities, and notes about what could not be loaded.
      */
     public function buildDiscovery(?string $directory = null): array
     {
         $directory ??= $this->controllersPath();
         $discovery = new McpDiscovery();
+        $this->controllerServerOptions = [];
 
         if ($directory === '' || !is_dir($directory)) {
             return [$discovery, $directory === '' ? ['APP_CTRL_PATH is not defined: run this command through the project CLI.'] : []];
@@ -105,16 +116,25 @@ class McpServeCommand extends Command
         $finder    = new McpClassFinder();
         $classes   = $finder->find($directory, [McpController::class]);
         $instances = $finder->instantiate($classes);
+        $problems  = [];
 
         foreach ($instances as $instance) {
             if ($instance instanceof McpController) {
                 $discovery->merge(McpController::discoveryOf($instance));
+                ob_start();
+                try {
+                    $this->controllerServerOptions = array_merge($this->controllerServerOptions, McpController::serverOptionsOf($instance));
+                } catch (\Throwable $e) {
+                    $problems[] = 'Could not read the server options of ' . get_class($instance) . ': ' . $e->getMessage();
+                } finally {
+                    ob_end_clean();
+                }
             } else {
                 $discovery->discover($instance);
             }
         }
 
-        return [$discovery, array_merge($finder->problems(), $discovery->skipped())];
+        return [$discovery, array_merge($finder->problems(), $discovery->skipped(), $problems)];
     }
 
     /**
@@ -126,12 +146,14 @@ class McpServeCommand extends Command
     }
 
     /**
-     * Options for McpStdioServer: the server name from app.app_name when it is set,
-     * else none, so the server uses its default name.
+     * Options for McpStdioServer: the server name from app.app_name when it is
+     * set, then the mcpServerOptions() of the McpController subclasses that
+     * buildDiscovery() found, which win (with several, a later file wins for
+     * the same key). With neither, the server uses its default name.
      *
-     * @return array{name?: string}
+     * @return array<string, mixed>
      */
-    private function serverOptions(): array
+    public function serverOptions(): array
     {
         $name = '';
         try {
@@ -141,7 +163,7 @@ class McpServeCommand extends Command
         } catch (\Throwable $e) {
             $name = '';
         }
-        return $name !== '' ? ['name' => $name] : [];
+        return array_merge($name !== '' ? ['name' => $name] : [], $this->controllerServerOptions);
     }
 
     /**

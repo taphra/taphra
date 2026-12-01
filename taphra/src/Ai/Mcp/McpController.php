@@ -69,6 +69,20 @@ abstract class McpController extends RestController
     }
 
     /**
+     * The server options a controller sets with mcpServerOptions() (name,
+     * version, title, instructions, page_size), so `php taphra mcp:serve`
+     * describes the server as the HTTP endpoint does. Static so it can never
+     * be reached as an action from a URL.
+     *
+     * @param McpController $controller  The controller to read.
+     * @return array<string, mixed>
+     */
+    public static function serverOptionsOf(McpController $controller): array
+    {
+        return $controller->mcpServerOptions();
+    }
+
+    /**
      * Entry point for POST, GET and DELETE on the MCP endpoint.
      */
     public function handle(): void
@@ -153,7 +167,12 @@ abstract class McpController extends RestController
         return new McpFileSessionStore($base . DIRECTORY_SEPARATOR . 'mcp_sessions');
     }
 
-    /** Options for the MCP server core (name, version, title, instructions, page_size). */
+    /**
+     * Options for the MCP server core (name, version, title, instructions,
+     * page_size), over HTTP and over stdio (`php taphra mcp:serve`).
+     *
+     * @return array<string, mixed>
+     */
     protected function mcpServerOptions(): array
     {
         return [];
