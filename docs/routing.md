@@ -189,6 +189,8 @@ The method can be `'ALL'`. The group's routes can also be given per method: `['G
 
 A group gives its routes a common prefix and a list of PSR-15 middleware class names. The middleware runs before the action on both entries the app can use (the default `index.php`, and a PSR-15 pipeline, below). A middleware that returns its own response (a 401, a 429) stops the request there.
 
+A route path in a group is added to the prefix, and a trailing slash is dropped, because request paths never end with one. So `GET /` in the `admin` group above is the group's own page, `/admin`, and `GET /reports/` answers `/admin/reports`.
+
 <!-- file: app/Middleware/RequireToken.php -->
 ```php
 <?php

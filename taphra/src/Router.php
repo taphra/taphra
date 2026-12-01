@@ -291,7 +291,8 @@ class Router extends TaphraObject
      * Add a group of routes sharing a URI prefix and middleware.
      *
      * All routes in the group have $prefix prepended and the group's middleware
-     * applied before dispatch by ActionDispatcherMiddleware.
+     * applied before dispatch by ActionDispatcherMiddleware. A trailing slash
+     * is dropped from the result, so 'GET /' is the group's own page ($prefix).
      *
      * @param  string   $prefix      URI prefix, e.g. '/api/v1'
      * @param  array    $routes      ['METHOD /path' => 'controller/action', ...]
@@ -321,10 +322,29 @@ class Router extends TaphraObject
 
         foreach ($flat as $methodAndPath => $target) {
             [$method, $path] = explode(' ', $methodAndPath, 2) + [1 => '/'];
-            $this->addRoute($method, $prefix . $path, $target, '', $middleware);
+            $this->addRoute($method, self::groupRoutePath($prefix, $path), $target, '', $middleware);
         }
 
         return $this;
+    }
+
+    /**
+     * The pattern of a group route: $prefix followed by $path, without a
+     * trailing slash. Request paths never end with one (RoutePath), so
+     * '/inbox' + '/' becomes '/inbox', which a request for /inbox matches. An
+     * escaped slash (\/) at the end of a pattern is kept.
+     *
+     * @param  string $prefix  The group's prefix, e.g. '/inbox'.
+     * @param  string $path    The route's path in the group, e.g. '/' or '/drafts'.
+     * @return string          The full pattern; '/' when nothing is left.
+     */
+    private static function groupRoutePath(string $prefix, string $path): string
+    {
+        $full = $prefix . $path;
+        while (strlen($full) > 1 && str_ends_with($full, '/') && !str_ends_with($full, '\\/')) {
+            $full = substr($full, 0, -1);
+        }
+        return $full === '' ? '/' : $full;
     }
 
     /**
