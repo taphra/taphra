@@ -17,24 +17,30 @@
 
 # Taphra
 
-**A PHP framework for the agent era.** Small enough to read, explicit enough to review.
+**Full-stack PHP for the agent era. AI and MCP included.**
 
-Taphra is a full-stack framework for PHP 8.2 and later: routing, controllers and views, a database layer, authentication, queues, email, localisation and billing, plus AI providers, a tool-use agent loop and an MCP server, installed as one Composer package. It is small and explicit, with safe defaults, so you and your coding agents can read the code a request runs from end to end.
+Taphra is a full-stack framework for PHP 8.2 and later: routing, controllers and views, a database layer, authentication, queues, email, localisation and billing, plus AI providers, a tool-use agent loop and an MCP server, installed as one Composer package. It runs on ordinary PHP hosting with safe defaults, and its code is explicit enough for you and your coding agents to follow a request from end to end.
 
 [Website](https://taphra.dev) | [Documentation](https://taphra.dev/docs/) | [Getting started](https://taphra.dev/docs/getting-started/) | [Changelog](https://taphra.dev/docs/changelog/) | [Security](SECURITY.md)
 
 ## Why Taphra
 
-- **You can read it.** A request goes from `app/Static/index.php` to the front controller, which asks the router for a controller and action, runs the PSR-15 middleware the route declares, and calls the method you wrote. That method returns a string or renders a plain PHP template. Configuration is YAML, one file per concern, with a section per environment. The framework is ordinary PHP classes that you can open and step through.
-- **Safe defaults.** An unset or unknown `APP_ENV` runs the app in production mode, and the debug error page only exists in development. In the HTML starters, every request that is not GET, HEAD or OPTIONS must carry a CSRF token (the API starter uses bearer tokens instead, which need none). Values in conditions, `Criteria` and the query builder are bound as parameters; SQL you write as a string or through the `*Raw()` methods is yours to keep safe. `e()` and the form helpers escape what they print; helpers documented as taking HTML, such as `p()`, and `SafeString` print it as given. Session cookies are HttpOnly and SameSite=Lax. The MCP HTTP endpoint refuses every request until you give it a token or your own check.
-- **AI in the same stack.** Anthropic, OpenAI (and OpenAI-compatible servers) and Ollama sit behind one interface with token streaming, structured output, conversations and an agent loop that calls your tools. The same app can expose tools, resources and prompts to MCP clients such as desktop AI apps, IDEs and coding agents.
 - **One install.** `taphra/taphra` includes seven libraries (database, validator, container, crypt, localisation, AI, billing). Each of them also installs on its own, without the framework.
+- **AI in the same stack.** Anthropic, OpenAI (and OpenAI-compatible servers) and Ollama sit behind one interface with token streaming, structured output, conversations and an agent loop that calls your tools. The same app can expose tools, resources and prompts to MCP clients such as desktop AI apps, IDEs and coding agents.
+- **Safe defaults.** An unset or unknown `APP_ENV` runs the app in production mode, and the debug error page only exists in development. In the HTML starters, every request that is not GET, HEAD or OPTIONS must carry a CSRF token (the API starter uses bearer tokens instead, which need none). Values in conditions, `Criteria` and the query builder are bound as parameters; SQL you write as a string or through the `*Raw()` methods is yours to keep safe. `e()` and the form helpers escape what they print; helpers documented as taking HTML, such as `p()`, and `SafeString` print it as given. Session cookies are HttpOnly and SameSite=Lax. The MCP HTTP endpoint refuses every request until you give it a token or your own check.
+- **You can trace it.** A request goes from `app/Static/index.php` to the front controller, which asks the router for a controller and action, runs the PSR-15 middleware the route declares, and calls the method you wrote. That method returns a string or renders a plain PHP template. Configuration is YAML, one file per concern, with a section per environment. The framework is ordinary PHP classes that you can open and step through.
 
 ## Where Taphra comes from
 
-Taphra is new to the public, but it is not new. Its grandfather is WebAlgo, a minimal PHP framework that the people behind [Prodacity](https://prodacity.com) wrote and used from 2010 to 2020 to build several projects for their clients, which are still running today. It drew on that senior team's years of building tools on CakePHP, Django, Zend Framework, Symfony and other PHP and Python frameworks, and kept only what had held up on real projects.
+Taphra is new to the public, but it is not new. Its grandfather is WebAlgo, a minimal PHP framework that the people behind [Prodacity](https://prodacity.com) wrote and used from 2010 to 2020 to build several projects for their clients, which are still running today. It drew on that senior team's years of building tools on CakePHP, Django, Zend Framework, Symfony and other PHP and Python frameworks, and kept only what had held up on real projects. In all, they have used WebAlgo and Taphra on hundreds of projects.
 
 Much of Taphra started there: DataStores and their `Criteria` conditions, views, layouts and elements as plain PHP files, cache rules that clear entries when an event fires, widgets, queues and locks. `DataStore::find()` still takes the arguments it took in WebAlgo. Taphra 1.0 rebuilds that design for PHP 8.2, with PSR standards, Composer packages, a test suite that runs in CI and safe defaults, and adds AI providers, an agent loop and an MCP server. The agent era is its newest chapter, not its first.
+
+## Built to be relied on
+
+- **Tested on every change.** About 2,000 tests on each of PHP 8.2, 8.3 and 8.4, a PostgreSQL suite against a real server, static analysis with PHPStan, end-to-end checks of the four starters (including CSRF, sign-in, token and rate-limit checks) and the five tutorials followed step by step. Every bug fixed before 1.0 has its own regression test. See [CI](https://github.com/taphra/taphra/actions/workflows/ci.yml).
+- **Built on proven packages.** Symfony Console, YAML and Process, Doctrine Inflector, Whoops, Predis, Nyholm PSR-7 and PHPMailer, installed about 5.7 billion times between them on Packagist ([the list](https://taphra.dev/why/#foundations)).
+- **Semantic versioning.** No breaking changes within 1.x, fixes in patch releases, and security reports handled as described in [SECURITY.md](SECURITY.md).
 
 ## Requirements
 
