@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An MCP endpoint can be tested with `HttpTestCase`, as the MCP guide says: on the PSR-15 entry `McpController` reads the headers and body of the request being dispatched, which it used to miss (every test request got 401 or 400). The standard entry still reads `$_SERVER` and `php://input`. (#6)
 - A route group's `GET /` entry is the group's own page (`/inbox` for the prefix `/inbox`): group routes drop a trailing slash, which no request path has, so the entry used to never match. (#4)
 - `php taphra mcp:serve` describes the server with the `mcpServerOptions()` of the `McpController` subclasses it finds (title, instructions and the rest), as the HTTP endpoint does; it used to read `app.app_name` only. (#7)
+- The `Timestamps` trait's `beforeSave()` calls the parent `beforeSave()`, so a DataStore that uses it serialises its casts on save again (an `object` cast failed with "Object of class stdClass could not be converted to string"), and a base class's hook runs. (#8)
 
 ## [1.0.0] - 2026-11-30
 
