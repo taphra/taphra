@@ -1,6 +1,6 @@
 {
     "name": "taphra/ai",
-    "description": "AI layer for Taphra — providers (Anthropic, OpenAI, Ollama), AgentLoop, MCP, tool use, structured output, conversations.",
+    "description": "AI layer for Taphra: providers (Anthropic, OpenAI, Ollama), AgentLoop, MCP, tool use, structured output, conversations.",
     "keywords": [
         "ai",
         "llm",

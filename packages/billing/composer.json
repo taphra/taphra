@@ -1,6 +1,6 @@
 {
     "name": "taphra/billing",
-    "description": "Billing layer for Taphra — provider abstraction, Stripe v1, subscriptions, webhooks.",
+    "description": "Billing layer for Taphra: provider abstraction, Stripe v1, subscriptions, webhooks.",
     "keywords": [
         "billing",
         "stripe",

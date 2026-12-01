@@ -32,7 +32,7 @@ Taphra is a full-stack framework for PHP 8.2 and later: routing, controllers and
 
 ## Where Taphra comes from
 
-Taphra is new to the public, but it is not new. Its grandfather is WebAlgo, a minimal PHP framework built in-house at [Prodacity](https://prodacity.com) and used from 2010 to 2020 on several projects Prodacity built for its clients, which are still running today. WebAlgo came from a senior team with years of building tools on CakePHP, Django, Zend Framework, Symfony and other PHP and Python frameworks, and it kept only what had held up on real projects.
+Taphra is new to the public, but it is not new. Its grandfather is WebAlgo, a minimal PHP framework that the people behind [Prodacity](https://prodacity.com) wrote and used from 2010 to 2020 to build several projects for their clients, which are still running today. It drew on that senior team's years of building tools on CakePHP, Django, Zend Framework, Symfony and other PHP and Python frameworks, and kept only what had held up on real projects.
 
 Much of Taphra started there: DataStores and their `Criteria` conditions, views, layouts and elements as plain PHP files, cache rules that clear entries when an event fires, widgets, queues and locks. `DataStore::find()` still takes the arguments it took in WebAlgo. Taphra 1.0 rebuilds that design for PHP 8.2, with PSR standards, Composer packages, a test suite that runs in CI and safe defaults, and adds AI providers, an agent loop and an MCP server. The agent era is its newest chapter, not its first.
 

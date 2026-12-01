@@ -1,6 +1,6 @@
 {
     "name": "taphra/crypt",
-    "description": "Authenticated encryption for PHP — XSalsa20-Poly1305 via libsodium. Zero dependencies.",
+    "description": "Authenticated encryption for PHP: XSalsa20-Poly1305 via libsodium. Zero dependencies.",
     "keywords": [
         "encryption",
         "libsodium",

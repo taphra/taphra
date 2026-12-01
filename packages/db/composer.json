@@ -1,6 +1,6 @@
 {
     "name": "taphra/db",
-    "description": "Database abstraction layer for PHP — PDO/SQL, document, key-value drivers, query builder, SQL adapters. Zero framework dependencies.",
+    "description": "Database abstraction layer for PHP: PDO/SQL, document, key-value drivers, query builder, SQL adapters. Zero framework dependencies.",
     "keywords": [
         "database",
         "pdo",
