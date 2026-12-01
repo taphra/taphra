@@ -127,7 +127,7 @@ $logger = getContainer()->get(LoggerInterface::class);
 $logger->warning('Webhook from {provider} retried', ['provider' => 'stripe']);
 ```
 
-`Psr3FileLogger` writes to the file directly: in 1.0.0 it does not follow `app.logging.method` or `app.logging.level`. To hand a library a PSR-3 logger that uses the configured driver (syslog, null or your own), wrap that driver with `Psr3LoggerBridge`:
+`Psr3FileLogger` writes to the file directly: in 1.0 it does not follow `app.logging.method` or `app.logging.level`. To hand a library a PSR-3 logger that uses the configured driver (syslog, null or your own), wrap that driver with `Psr3LoggerBridge`:
 
 <!-- run -->
 ```php
@@ -335,4 +335,4 @@ composer require --dev psy/psysh
 php taphra tinker
 ```
 
-In 1.0.0 the shell prints a `Cannot redeclare config()` error as it starts. The error is harmless and `config()` works, but the `ds()` shortcut the start-up banner mentions is not defined.
+In 1.0 the shell prints a `Cannot redeclare config()` error as it starts. The error is harmless and `config()` works, but the `ds()` shortcut the start-up banner mentions is not defined.

@@ -52,7 +52,7 @@ The YAML files are not templated: to keep a production password out of the repos
 
 `DatabaseConnection::load('app_master')` returns the connection object for code that needs it directly (the SchemaBuilder, SqlQuery, raw SQL). All DataStores on one connection name share one PDO handle per process, and `load()` returns that same connection: SQL run on it inside a [transaction](#transactions) is part of the transaction. It stays open for the process (in FrankenPHP worker mode, for the request) until `DataStore::flushConnections()`. Do not `close()` it while DataStores still use it: they hold the same object. After a `close()`, the next `load()` and the DataStores created after it open a new connection.
 
-`DatabaseConnection::loadNew('app_master')` opens a separate connection, for work that must stay out of the application's transactions. Taphra's database lock, queue and session drivers open theirs this way. With `persistent: true`, PDO can hand the new connection the same pooled handle, which then shares an open transaction anyway; set `persistent: false` on a connection that needs separate handles.
+Taphra's database lock, queue and session drivers open separate connections of their own, so their work stays out of the application's transactions. With `persistent: true`, PDO can hand such a connection the same pooled handle, which then shares an open transaction anyway; set `persistent: false` on a connection that needs separate handles.
 
 ## Migrations
 

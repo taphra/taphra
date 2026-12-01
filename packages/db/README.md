@@ -66,7 +66,7 @@ $otherConnections = [
 
 To read the connection settings from somewhere else (environment, container, a file), pass a callable instead: `DataStore::setConfigResolver(fn (string $name): array => ...)`.
 
-`DatabaseConnection::load('main')` returns the connection for `SqlQuery`, `SchemaBuilder` and raw SQL: for an SQL database it is the one every DataStore on `main` uses (one PDO handle per process, also `$ds->connectionManager->getConnection()`), so SQL run on it inside `DataStore::transaction()` is part of the transaction. `DatabaseConnection::loadNew('main')` opens a separate connection. `DataStore::flushConnections()` makes the next `load()` and DataStore connect again.
+`DatabaseConnection::load('main')` returns the connection for `SqlQuery`, `SchemaBuilder` and raw SQL: for an SQL database it is the one every DataStore on `main` uses (one PDO handle per process, also `$ds->connectionManager->getConnection()`), so SQL run on it inside `DataStore::transaction()` is part of the transaction. `DataStore::flushConnections()` makes the next `load()` and DataStore connect again.
 
 ---
 

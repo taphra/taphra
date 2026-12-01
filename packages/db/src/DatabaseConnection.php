@@ -252,6 +252,8 @@ abstract class DatabaseConnection extends DbObject {
    * (and an open transaction) is shared anyway; set `persistent: false` on a
    * connection that needs handles of its own.
    *
+   * @internal Used by Taphra's lock, queue and session drivers; not part of the 1.0 public API.
+   *
    * @param string $dbConfigName  The connection name.
    * @return DatabaseConnection
    * @throws DbException  When there is no configuration for the name, or its type is unknown.
