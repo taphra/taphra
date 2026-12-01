@@ -35,6 +35,18 @@ Every change needs tests: a bug fix comes with a test that fails before the fix 
 - Keep public APIs backward compatible. If a change has to break one, say so in the description; it then waits for the next major version.
 - Update the docs and `CHANGELOG.md` when behaviour changes.
 - Make sure the test suite passes locally before you push. CI runs it on PHP 8.2, 8.3 and 8.4.
+- A pull request merges once CI passes and the maintainer has approved it.
+
+## How bugs are fixed
+
+1. **Report:** an issue on this repository (security problems privately, as [SECURITY.md](SECURITY.md) explains).
+2. **Triage:** the maintainer labels it by severity: **P0** for security or data loss, **P1** for a broken feature, **P2** for the rest.
+3. **Fix:** every fix comes with a test that fails without it, and CI must pass.
+4. **Release:** P0 and P1 fixes ship in a patch release as soon as they are merged. P2 fixes are grouped into the next patch release.
+
+## Releases
+
+Taphra follows [semantic versioning](https://semver.org/). Within 1.x, a release never breaks a public API: patch releases (1.0.1, 1.0.2, and so on) contain fixes only, and minor releases add features. Each release is tagged here, described in `CHANGELOG.md`, and published to Packagist, so apps that require `taphra/taphra: ^1.0` receive fixes with `composer update "taphra/*"`.
 
 ## Packages
 
