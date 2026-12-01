@@ -1,0 +1,1 @@
+{"framework":"codeigniter","scenario":"html","path":"/html","server_cpu_usec":118845514,"loadavg":"10.96 9.93 8.95","wrk":{"duration_us":30026550,"requests":106150,"bytes":229392306,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":2095,"mean":9045.2,"stdev":1008.4,"max":28810,"p50":8905,"p75":9548,"p90":10258,"p99":12226,"p999":15407}}}

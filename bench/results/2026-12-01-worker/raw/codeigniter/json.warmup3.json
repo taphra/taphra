@@ -1,0 +1,1 @@
+{"framework":"codeigniter","scenario":"json","path":"/json/bench","server_cpu_usec":39755772,"loadavg":"9.08 9.24 8.96","wrk":{"duration_us":10007438,"requests":37763,"bytes":9591802,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":3351,"mean":8470.4,"stdev":857.0,"max":16463,"p50":8374,"p75":8942,"p90":9546,"p99":11055,"p999":12405}}}

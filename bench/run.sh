@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Framework benchmark: nginx + php-fpm, one container per framework, load from
-# wrk in its own container on separate CPUs. See bench/README.md.
+# Framework benchmark: nginx + php-fpm, and FrankenPHP worker mode for the
+# frameworks that support it; one container per framework, load from wrk in its
+# own container on separate CPUs. See bench/README.md.
 #
 #   bench/run.sh            build every image, measure the matrix, write the report
 #   bench/run.sh build      build images only
@@ -10,8 +11,10 @@
 #
 # Settings, all optional, as environment variables:
 #   FRAMEWORKS    plain taphra taphra-pconn laravel symfony slim codeigniter
+#                 plain-worker taphra-worker laravel-worker symfony-worker codeigniter-worker
 #                 (taphra-pconn: Taphra with its default persistent DB handle,
-#                 measured on the db scenario only)
+#                 measured on the db scenario only; <name>-worker: the same app
+#                 in FrankenPHP worker mode, built from <name>'s image)
 #   SCENARIOS     hello json db html
 #   RUNS=3 DURATION=30 WARMUP=10 CONNECTIONS=32
 #   SERVER_CPUS=0-3 CLIENT_CPUS=4-7   CPU sets for the app and for wrk
@@ -31,7 +34,7 @@ set -euo pipefail
 BENCH_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$BENCH_DIR/.." && pwd)"
 
-FRAMEWORKS="${FRAMEWORKS:-plain taphra taphra-pconn laravel symfony slim codeigniter}"
+FRAMEWORKS="${FRAMEWORKS:-plain taphra taphra-pconn laravel symfony slim codeigniter plain-worker taphra-worker laravel-worker symfony-worker codeigniter-worker}"
 SCENARIOS="${SCENARIOS:-hello json db html}"
 RUNS="${RUNS:-3}"
 DURATION="${DURATION:-30}"
@@ -54,6 +57,7 @@ OUT="${OUT:-$BENCH_DIR/results/$RUN_ID}"
 LABEL="${LABEL:-}"
 
 PHP_IMAGE=taphra-bench/php:8.4
+FRANKENPHP_IMAGE=taphra-bench/frankenphp:8.4
 WRK_IMAGE=taphra-bench/wrk
 LABEL_FLAG=(--label taphra-bench=1)
 SRV=tbench-srv
@@ -122,6 +126,15 @@ build_one() {
     local fw="$1" dir
     dir="$(app_dir_of "$fw")"
     log "build $fw"
+    if [[ "$fw" == *-worker ]]; then
+        # The worker variant copies the finished /app of the php-fpm image: build that first.
+        local base="${fw%-worker}"
+        docker image inspect "$(image_of "$base")" > /dev/null 2>&1 || build_one "$base"
+        docker build "${BUILD_LIMIT[@]}" --build-arg APP_IMAGE="$(image_of "$base")" --build-arg RUNTIME_IMAGE="$FRANKENPHP_IMAGE" \
+            -t "$(image_of "$fw")" "$BENCH_DIR/apps/$dir" > "$BUILD_LOG_DIR/$fw.log" 2>&1 \
+            || { log "build $fw failed, see $BUILD_LOG_DIR/$fw.log"; tail -20 "$BUILD_LOG_DIR/$fw.log" >&2; return 1; }
+        return 0
+    fi
     if [ "$dir" = taphra ]; then
         local args=() src_base skel_base
         [ "$fw" = taphra-pconn ] && args+=(--build-arg TAPHRA_DB_PERSISTENT=true)
@@ -150,6 +163,10 @@ build() {
     log "build base images"
     docker build "${BUILD_LIMIT[@]}" -t "$PHP_IMAGE" "$BENCH_DIR/docker/php" > "$BUILD_LOG_DIR/php.log" 2>&1
     docker build "${BUILD_LIMIT[@]}" -t "$WRK_IMAGE" "$BENCH_DIR/docker/wrk" > "$BUILD_LOG_DIR/wrk.log" 2>&1
+    if [[ " $FRAMEWORKS " == *-worker* ]]; then
+        docker build "${BUILD_LIMIT[@]}" --build-arg PHP_BASE="$PHP_IMAGE" -t "$FRANKENPHP_IMAGE" \
+            -f "$BENCH_DIR/docker/frankenphp/Dockerfile" "$BENCH_DIR/docker" > "$BUILD_LOG_DIR/frankenphp.log" 2>&1
+    fi
     for fw in $FRAMEWORKS; do build_one "$fw"; done
 }
 
@@ -221,6 +238,12 @@ environment() {
             "$(docker run --rm --entrypoint nginx "$PHP_IMAGE" -v 2>&1 | sed 's#.*/##')" \
             "$(docker run --rm --entrypoint cat "$WRK_IMAGE" /bench-wrk-version)"
         printf '"base_image":"%s",\n' "$(docker image inspect "$PHP_IMAGE" --format '{{.Id}}')"
+        if docker image inspect "$FRANKENPHP_IMAGE" > /dev/null 2>&1; then
+            printf '"frankenphp":"%s","frankenphp_php":"%s","frankenphp_image":"%s",\n' \
+                "$(docker run --rm --entrypoint frankenphp "$FRANKENPHP_IMAGE" version | cut -d' ' -f1-2)" \
+                "$(docker run --rm --entrypoint php "$FRANKENPHP_IMAGE" -r 'echo PHP_VERSION, PHP_ZTS ? " ZTS" : "";')" \
+                "$(docker image inspect dunglas/frankenphp:1-php8.4-trixie --format '{{index .RepoDigests 0}}' 2> /dev/null || echo unknown)"
+        fi
         printf '"php_base_image":"%s"\n' "$(docker image inspect php:8.4.28-fpm-trixie --format '{{index .RepoDigests 0}}' 2> /dev/null || echo unknown)"
         echo "}"
     } > "$f"
@@ -246,6 +269,9 @@ verify() {
 
 probe_fw() { # peak memory and included files per request, separate pass
     local fw="$1" sc dir="$OUT/raw/$fw"
+    # In worker mode the app stays loaded between requests: per-request peak memory and
+    # included files do not mean the same thing, so they are not measured.
+    if [[ "$fw" == *-worker ]]; then return 0; fi
     start_server "$fw" -e BENCH_PROBE=1 -v "$BENCH_DIR/docker/php/probe.php:/bench/probe.php:ro" || return 1
     for sc in $(scenarios_of "$fw"); do
         tool sh -c "for i in \$(seq 50); do curl -fsS -o /dev/null http://127.0.0.1:8080${PATHS[$sc]}; done"

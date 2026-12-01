@@ -1,0 +1,1 @@
+{"framework":"symfony-worker","scenario":"html","path":"/html","server_cpu_usec":34468763,"loadavg":"6.84 7.42 6.99","wrk":{"duration_us":10009494,"requests":63147,"bytes":133745346,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":477,"mean":5110.9,"stdev":2502.2,"max":29037,"p50":5039,"p75":6695,"p90":8235,"p99":11264,"p999":19462}}}

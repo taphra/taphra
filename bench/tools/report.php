@@ -19,6 +19,11 @@ const NAMES = [
     'slim'         => 'Slim',
     'codeigniter'  => 'CodeIgniter',
     'codeigniter-runtime-cache' => 'CodeIgniter, config cache filled at run time',
+    'plain-worker'       => 'Plain PHP, worker mode',
+    'taphra-worker'      => 'Taphra, worker mode',
+    'laravel-worker'     => 'Laravel, worker mode (Octane)',
+    'symfony-worker'     => 'Symfony, worker mode',
+    'codeigniter-worker' => 'CodeIgniter, worker mode',
 ];
 const MAIN_PACKAGE = [
     'taphra'       => 'taphra/taphra',
@@ -28,6 +33,10 @@ const MAIN_PACKAGE = [
     'slim'         => 'slim/slim',
     'codeigniter'  => 'codeigniter4/framework',
     'codeigniter-runtime-cache' => 'codeigniter4/framework',
+    'taphra-worker'      => 'taphra/taphra',
+    'laravel-worker'     => 'laravel/framework',
+    'symfony-worker'     => 'symfony/framework-bundle',
+    'codeigniter-worker' => 'codeigniter4/framework',
 ];
 const SCENARIO_TITLES = [
     'hello' => 'Plain-text hello',

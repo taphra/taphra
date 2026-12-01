@@ -1,0 +1,14 @@
+import /bench/Caddyfile.common
+
+# Symfony's runtime runs the kernel in FrankenPHP's worker loop when FRANKENPHP_WORKER is set
+# (symfony/runtime, FrankenPhpWorkerRunner); it restarts a worker every 500 requests by default.
+:8080 {
+	root * /app/public
+	php_server {
+		worker {
+			file /app/public/index.php
+			num {$WORKERS}
+			env FRANKENPHP_WORKER 1
+		}
+	}
+}

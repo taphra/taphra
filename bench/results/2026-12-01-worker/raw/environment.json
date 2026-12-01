@@ -1,0 +1,16 @@
+{
+"run_id":"2026-12-01-worker","label":"","started_utc":"2026-12-01T16:08:46Z",
+"settings":{"frameworks":"plain taphra taphra-pconn laravel symfony slim codeigniter plain-worker taphra-worker laravel-worker symfony-worker codeigniter-worker","scenarios":"hello json db html","runs":3,"duration_s":30,"warmup_s":10,"connections":32,"threads":4,"server_cpus":"0-3","client_cpus":"4-7","cpu_limit":"","fpm_workers":8,"probe_requests":200},
+"taphra_src":"taphra-main","taphra_commit":"09d279876735ff981692c1c828b4d5c65d672f2c","taphra_src_sha256":"5b78b393ed19e2be24e8833b153c2185bd919d663559783c351bdd993811f710",
+"taphra_skeleton_commit":"855331cdb1ac106e799872caaa34737a3951e2a3","taphra_skeleton_dirty":false,
+"taphra_composer_version":"1.0.0","taphra_console_version":"1.0.0",
+"taphra_dirty":false,
+"bench_commit":"09d279876735ff981692c1c828b4d5c65d672f2c",
+"cpu_model":"AMD EPYC-Rome Processor","cpus":8,"mem_total_kb":15988536,
+"kernel":"6.8.0-151-generic","docker":"29.1.3",
+"loadavg_start":"2.86 3.08 1.87",
+"php":"8.4.28","nginx":"1.26.3","wrk":"wrk-4.2.0-r2",
+"base_image":"sha256:2a8c78159c08a11df5ecc398f35d14acd40c255d83033ebaf7f5dd99071b2aae",
+"frankenphp":"FrankenPHP v1.14.0","frankenphp_php":"8.4.28 ZTS","frankenphp_image":"dunglas/frankenphp@sha256:61ea4bb945e3a85826e28df012cbcea3ef7f0d73c993f6c700b872e99c0f9f4b",
+"php_base_image":"php@sha256:89598ce2b089ebe8dd3772f7188a2d47300145fbcea6578de2db96c8e8f026bb"
+}

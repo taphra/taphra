@@ -1,0 +1,3970 @@
+{
+    "run_id": "2026-12-01-worker",
+    "label": "",
+    "environment": {
+        "run_id": "2026-12-01-worker",
+        "label": "",
+        "started_utc": "2026-12-01T16:08:46Z",
+        "settings": {
+            "frameworks": "plain taphra taphra-pconn laravel symfony slim codeigniter plain-worker taphra-worker laravel-worker symfony-worker codeigniter-worker",
+            "scenarios": "hello json db html",
+            "runs": 3,
+            "duration_s": 30,
+            "warmup_s": 10,
+            "connections": 32,
+            "threads": 4,
+            "server_cpus": "0-3",
+            "client_cpus": "4-7",
+            "cpu_limit": "",
+            "fpm_workers": 8,
+            "probe_requests": 200
+        },
+        "taphra_src": "taphra-main",
+        "taphra_commit": "09d279876735ff981692c1c828b4d5c65d672f2c",
+        "taphra_src_sha256": "5b78b393ed19e2be24e8833b153c2185bd919d663559783c351bdd993811f710",
+        "taphra_skeleton_commit": "855331cdb1ac106e799872caaa34737a3951e2a3",
+        "taphra_skeleton_dirty": false,
+        "taphra_composer_version": "1.0.0",
+        "taphra_console_version": "1.0.0",
+        "taphra_dirty": false,
+        "bench_commit": "09d279876735ff981692c1c828b4d5c65d672f2c",
+        "cpu_model": "AMD EPYC-Rome Processor",
+        "cpus": 8,
+        "mem_total_kb": 15988536,
+        "kernel": "6.8.0-151-generic",
+        "docker": "29.1.3",
+        "loadavg_start": "2.86 3.08 1.87",
+        "php": "8.4.28",
+        "nginx": "1.26.3",
+        "wrk": "wrk-4.2.0-r2",
+        "base_image": "sha256:2a8c78159c08a11df5ecc398f35d14acd40c255d83033ebaf7f5dd99071b2aae",
+        "frankenphp": "FrankenPHP v1.14.0",
+        "frankenphp_php": "8.4.28 ZTS",
+        "frankenphp_image": "dunglas/frankenphp@sha256:61ea4bb945e3a85826e28df012cbcea3ef7f0d73c993f6c700b872e99c0f9f4b",
+        "php_base_image": "php@sha256:89598ce2b089ebe8dd3772f7188a2d47300145fbcea6578de2db96c8e8f026bb"
+    },
+    "loadavg_end": "3.24 6.39 7.56",
+    "frameworks": {
+        "plain": {
+            "name": "Plain PHP",
+            "version": null,
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 0,
+                "vendor_bytes": 0,
+                "vendor_php_files": 0,
+                "package_versions": []
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 658777,
+                            "rps": 21886.562649815067,
+                            "latency_p50_ms": 1.4,
+                            "latency_p99_ms": 2.525,
+                            "latency_mean_ms": 1.4594,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 187,
+                            "server_cpu_ms_per_req": 0.17072352404531427,
+                            "loadavg": "5.19 3.66 2.14"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 669640,
+                            "rps": 22319.70845855755,
+                            "latency_p50_ms": 1.372,
+                            "latency_p99_ms": 2.747,
+                            "latency_mean_ms": 1.4365999999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 187,
+                            "server_cpu_ms_per_req": 0.16646625350934832,
+                            "loadavg": "8.48 8.01 7.32"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 707157,
+                            "rps": 23493.94708357669,
+                            "latency_p50_ms": 1.318,
+                            "latency_p99_ms": 2.339,
+                            "latency_mean_ms": 1.3600999999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 187,
+                            "server_cpu_ms_per_req": 0.1583620058911953,
+                            "loadavg": "7.98 8.25 8.51"
+                        }
+                    ],
+                    "rps_median": 22319.70845855755,
+                    "rps_min": 21886.562649815067,
+                    "rps_max": 23493.94708357669,
+                    "latency_p50_ms": 1.372,
+                    "latency_p99_ms": 2.525,
+                    "server_cpu_ms_per_req": 0.16646625350934832,
+                    "bytes_per_response": 187,
+                    "errors": 0,
+                    "peak_memory_bytes": 356200,
+                    "included_files": 1,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 607632,
+                            "rps": 20187.01708277882,
+                            "latency_p50_ms": 1.513,
+                            "latency_p99_ms": 2.683,
+                            "latency_mean_ms": 1.5817999999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.1828467164336309,
+                            "loadavg": "6.39 4.18 2.38"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 652520,
+                            "rps": 21678.3491391617,
+                            "latency_p50_ms": 1.411,
+                            "latency_p99_ms": 2.651,
+                            "latency_mean_ms": 1.4747000000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.17196015754306382,
+                            "loadavg": "8.57 8.08 7.37"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 690011,
+                            "rps": 22992.55456304463,
+                            "latency_p50_ms": 1.331,
+                            "latency_p99_ms": 2.511,
+                            "latency_mean_ms": 1.3956,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.1621380035970441,
+                            "loadavg": "7.96 8.19 8.48"
+                        }
+                    ],
+                    "rps_median": 21678.3491391617,
+                    "rps_min": 20187.01708277882,
+                    "rps_max": 22992.55456304463,
+                    "latency_p50_ms": 1.411,
+                    "latency_p99_ms": 2.651,
+                    "server_cpu_ms_per_req": 0.17196015754306382,
+                    "bytes_per_response": 193,
+                    "errors": 0,
+                    "peak_memory_bytes": 357288,
+                    "included_files": 1,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 316700,
+                            "rps": 10554.660929268075,
+                            "latency_p50_ms": 2.967,
+                            "latency_p99_ms": 4.413,
+                            "latency_mean_ms": 3.0285,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.78150931480897,
+                            "server_cpu_ms_per_req": 0.36305750868329645,
+                            "loadavg": "7.56 4.76 2.65"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 323945,
+                            "rps": 10794.944735494613,
+                            "latency_p50_ms": 2.896,
+                            "latency_p99_ms": 4.476,
+                            "latency_mean_ms": 2.9615,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.78220376915834,
+                            "server_cpu_ms_per_req": 0.3540105110435413,
+                            "loadavg": "9.27 8.29 7.47"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 335859,
+                            "rps": 11192.792441400046,
+                            "latency_p50_ms": 2.796,
+                            "latency_p99_ms": 4.183,
+                            "latency_mean_ms": 2.8559,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.78018751916727,
+                            "server_cpu_ms_per_req": 0.34219343831786553,
+                            "loadavg": "8.39 8.27 8.50"
+                        }
+                    ],
+                    "rps_median": 10794.944735494613,
+                    "rps_min": 10554.660929268075,
+                    "rps_max": 11192.792441400046,
+                    "latency_p50_ms": 2.896,
+                    "latency_p99_ms": 4.413,
+                    "server_cpu_ms_per_req": 0.3540105110435413,
+                    "bytes_per_response": 197.78150931480897,
+                    "errors": 0,
+                    "peak_memory_bytes": 358352,
+                    "included_files": 1,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 538113,
+                            "rps": 17877.631845429365,
+                            "latency_p50_ms": 1.738,
+                            "latency_p99_ms": 3.034,
+                            "latency_mean_ms": 1.785,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115.0117633285204,
+                            "server_cpu_ms_per_req": 0.2061334440907393,
+                            "loadavg": "6.77 4.98 2.83"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 531365,
+                            "rps": 17653.84483640363,
+                            "latency_p50_ms": 1.731,
+                            "latency_p99_ms": 3.445,
+                            "latency_mean_ms": 1.8125,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115.0039709051216,
+                            "server_cpu_ms_per_req": 0.2043815324682657,
+                            "loadavg": "8.88 8.27 7.49"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 542512,
+                            "rps": 18023.95747915231,
+                            "latency_p50_ms": 1.707,
+                            "latency_p99_ms": 3.037,
+                            "latency_mean_ms": 1.7706,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115.0077786297816,
+                            "server_cpu_ms_per_req": 0.19756478013389564,
+                            "loadavg": "8.00 8.20 8.46"
+                        }
+                    ],
+                    "rps_median": 17877.631845429365,
+                    "rps_min": 17653.84483640363,
+                    "rps_max": 18023.95747915231,
+                    "latency_p50_ms": 1.731,
+                    "latency_p99_ms": 3.037,
+                    "server_cpu_ms_per_req": 0.2043815324682657,
+                    "bytes_per_response": 2115.0077786297816,
+                    "errors": 0,
+                    "peak_memory_bytes": 376632,
+                    "included_files": 3,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "taphra": {
+            "name": "Taphra",
+            "version": "commit 09d2798",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 26,
+                "vendor_bytes": 6637962,
+                "vendor_php_files": 1412,
+                "package_versions": {
+                    "doctrine/inflector": "2.1.1",
+                    "filp/whoops": "2.19.3",
+                    "nyholm/psr7": "1.8.3",
+                    "nyholm/psr7-server": "1.1.0",
+                    "pda/pheanstalk": "v4.0.5",
+                    "phpmailer/phpmailer": "v6.12.0",
+                    "predis/predis": "v2.4.1",
+                    "psr/container": "2.0.2",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/http-server-handler": "1.0.2",
+                    "psr/http-server-middleware": "1.0.2",
+                    "psr/log": "3.0.2",
+                    "psr/simple-cache": "3.0.0",
+                    "relay/relay": "3.0.0",
+                    "symfony/console": "v7.4.24",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/process": "v8.2.0",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/string": "v8.2.0",
+                    "symfony/yaml": "v7.4.25",
+                    "taphra/taphra": "1.0.0"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 226366,
+                            "rps": 7541.739586929788,
+                            "latency_p50_ms": 4.165,
+                            "latency_p99_ms": 5.915,
+                            "latency_mean_ms": 4.2395,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 320,
+                            "server_cpu_ms_per_req": 0.5195424533719728,
+                            "loadavg": "8.12 5.56 3.12"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 230208,
+                            "rps": 7669.714011567473,
+                            "latency_p50_ms": 4.068,
+                            "latency_p99_ms": 6.326,
+                            "latency_mean_ms": 4.1703,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 320,
+                            "server_cpu_ms_per_req": 0.49628670159160415,
+                            "loadavg": "9.91 8.64 7.66"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 245055,
+                            "rps": 8165.194457110613,
+                            "latency_p50_ms": 3.849,
+                            "latency_p99_ms": 5.482,
+                            "latency_mean_ms": 3.9151,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 320,
+                            "server_cpu_ms_per_req": 0.47995974373099914,
+                            "loadavg": "8.37 8.29 8.48"
+                        }
+                    ],
+                    "rps_median": 7669.714011567473,
+                    "rps_min": 7541.739586929788,
+                    "rps_max": 8165.194457110613,
+                    "latency_p50_ms": 4.068,
+                    "latency_p99_ms": 5.915,
+                    "server_cpu_ms_per_req": 0.49628670159160415,
+                    "bytes_per_response": 320,
+                    "errors": 0,
+                    "peak_memory_bytes": 405432,
+                    "included_files": 56,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 229637,
+                            "rps": 7651.780908297319,
+                            "latency_p50_ms": 4.104,
+                            "latency_p99_ms": 5.857,
+                            "latency_mean_ms": 4.1776,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 341,
+                            "server_cpu_ms_per_req": 0.510149475041043,
+                            "loadavg": "8.67 6.01 3.37"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 230358,
+                            "rps": 7674.57417420735,
+                            "latency_p50_ms": 4.048,
+                            "latency_p99_ms": 6.159,
+                            "latency_mean_ms": 4.1662,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 341,
+                            "server_cpu_ms_per_req": 0.49532858420371767,
+                            "loadavg": "10.10 8.84 7.77"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 251668,
+                            "rps": 8386.290813098127,
+                            "latency_p50_ms": 3.739,
+                            "latency_p99_ms": 5.424,
+                            "latency_mean_ms": 3.8116999999999996,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 341,
+                            "server_cpu_ms_per_req": 0.46320397110478884,
+                            "loadavg": "8.34 8.29 8.47"
+                        }
+                    ],
+                    "rps_median": 7674.57417420735,
+                    "rps_min": 7651.780908297319,
+                    "rps_max": 8386.290813098127,
+                    "latency_p50_ms": 4.048,
+                    "latency_p99_ms": 5.857,
+                    "server_cpu_ms_per_req": 0.49532858420371767,
+                    "bytes_per_response": 341,
+                    "errors": 0,
+                    "peak_memory_bytes": 407056,
+                    "included_files": 55,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 127158,
+                            "rps": 4235.579467096031,
+                            "latency_p50_ms": 7.445,
+                            "latency_p99_ms": 10.017,
+                            "latency_mean_ms": 7.549600000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.7847323801884,
+                            "server_cpu_ms_per_req": 0.9344720819767534,
+                            "loadavg": "9.43 6.54 3.67"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 127325,
+                            "rps": 4241.174941862677,
+                            "latency_p50_ms": 7.408,
+                            "latency_p99_ms": 10.319,
+                            "latency_mean_ms": 7.539,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.78373453760065,
+                            "server_cpu_ms_per_req": 0.9326439897899077,
+                            "loadavg": "9.88 8.95 7.85"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 135947,
+                            "rps": 4528.254852009735,
+                            "latency_p50_ms": 6.954,
+                            "latency_p99_ms": 9.478,
+                            "latency_mean_ms": 7.0607,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.78121620925805,
+                            "server_cpu_ms_per_req": 0.8726165123173001,
+                            "loadavg": "9.03 8.50 8.54"
+                        }
+                    ],
+                    "rps_median": 4241.174941862677,
+                    "rps_min": 4235.579467096031,
+                    "rps_max": 4528.254852009735,
+                    "latency_p50_ms": 7.408,
+                    "latency_p99_ms": 10.017,
+                    "server_cpu_ms_per_req": 0.9326439897899077,
+                    "bytes_per_response": 345.78373453760065,
+                    "errors": 0,
+                    "peak_memory_bytes": 431112,
+                    "included_files": 77,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 195633,
+                            "rps": 6517.988095217073,
+                            "latency_p50_ms": 4.822,
+                            "latency_p99_ms": 6.906,
+                            "latency_mean_ms": 4.9051,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2248,
+                            "server_cpu_ms_per_req": 0.5949973521849585,
+                            "loadavg": "9.96 7.03 3.96"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 190721,
+                            "rps": 6353.407011636781,
+                            "latency_p50_ms": 4.941,
+                            "latency_p99_ms": 7.169,
+                            "latency_mean_ms": 5.0324,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2248.035281903933,
+                            "server_cpu_ms_per_req": 0.6053803251870533,
+                            "loadavg": "10.67 9.25 8.00"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 202851,
+                            "rps": 6758.79169193496,
+                            "latency_p50_ms": 4.651,
+                            "latency_p99_ms": 6.599,
+                            "latency_mean_ms": 4.7308,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2248.0110573770894,
+                            "server_cpu_ms_per_req": 0.5671633859335177,
+                            "loadavg": "9.67 8.73 8.61"
+                        }
+                    ],
+                    "rps_median": 6517.988095217073,
+                    "rps_min": 6353.407011636781,
+                    "rps_max": 6758.79169193496,
+                    "latency_p50_ms": 4.822,
+                    "latency_p99_ms": 6.906,
+                    "server_cpu_ms_per_req": 0.5949973521849585,
+                    "bytes_per_response": 2248.0110573770894,
+                    "errors": 0,
+                    "peak_memory_bytes": 437856,
+                    "included_files": 64,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "taphra-pconn": {
+            "name": "Taphra, persistent DB handle",
+            "version": "commit 09d2798",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 26,
+                "vendor_bytes": 6637962,
+                "vendor_php_files": 1412,
+                "package_versions": {
+                    "doctrine/inflector": "2.1.1",
+                    "filp/whoops": "2.19.3",
+                    "nyholm/psr7": "1.8.3",
+                    "nyholm/psr7-server": "1.1.0",
+                    "pda/pheanstalk": "v4.0.5",
+                    "phpmailer/phpmailer": "v6.12.0",
+                    "predis/predis": "v2.4.1",
+                    "psr/container": "2.0.2",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/http-server-handler": "1.0.2",
+                    "psr/http-server-middleware": "1.0.2",
+                    "psr/log": "3.0.2",
+                    "psr/simple-cache": "3.0.0",
+                    "relay/relay": "3.0.0",
+                    "symfony/console": "v7.4.24",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/process": "v8.2.0",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/string": "v8.2.0",
+                    "symfony/yaml": "v7.4.25",
+                    "taphra/taphra": "1.0.0"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [],
+                    "rps_median": null,
+                    "rps_min": null,
+                    "rps_max": null,
+                    "latency_p50_ms": null,
+                    "latency_p99_ms": null,
+                    "server_cpu_ms_per_req": null,
+                    "bytes_per_response": null,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [],
+                    "rps_median": null,
+                    "rps_min": null,
+                    "rps_max": null,
+                    "latency_p50_ms": null,
+                    "latency_p99_ms": null,
+                    "server_cpu_ms_per_req": null,
+                    "bytes_per_response": null,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 142435,
+                            "rps": 4744.6689554513105,
+                            "latency_p50_ms": 6.611,
+                            "latency_p99_ms": 9.878,
+                            "latency_mean_ms": 6.7416,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.7827921508056,
+                            "server_cpu_ms_per_req": 0.8304261101555095,
+                            "loadavg": "9.21 7.20 4.15"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 154231,
+                            "rps": 5137.310666780495,
+                            "latency_p50_ms": 6.143,
+                            "latency_p99_ms": 8.327,
+                            "latency_mean_ms": 6.2233,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.7799599302345,
+                            "server_cpu_ms_per_req": 0.7723766363441851,
+                            "loadavg": "10.81 9.43 8.12"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 159553,
+                            "rps": 5315.736305922918,
+                            "latency_p50_ms": 5.924,
+                            "latency_p99_ms": 8.172,
+                            "latency_mean_ms": 6.015899999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 345.7783119088955,
+                            "server_cpu_ms_per_req": 0.7373884351908143,
+                            "loadavg": "9.57 8.83 8.65"
+                        }
+                    ],
+                    "rps_median": 5137.310666780495,
+                    "rps_min": 4744.6689554513105,
+                    "rps_max": 5315.736305922918,
+                    "latency_p50_ms": 6.143,
+                    "latency_p99_ms": 8.327,
+                    "server_cpu_ms_per_req": 0.7723766363441851,
+                    "bytes_per_response": 345.7799599302345,
+                    "errors": 0,
+                    "peak_memory_bytes": 430816,
+                    "included_files": 77,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [],
+                    "rps_median": null,
+                    "rps_min": null,
+                    "rps_max": null,
+                    "latency_p50_ms": null,
+                    "latency_p99_ms": null,
+                    "server_cpu_ms_per_req": null,
+                    "bytes_per_response": null,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "laravel": {
+            "name": "Laravel",
+            "version": "v13.44.1",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 77,
+                "vendor_bytes": 29435845,
+                "vendor_php_files": 6186,
+                "package_versions": {
+                    "brick/math": "1.0.0",
+                    "carbonphp/carbon-doctrine-types": "3.2.1",
+                    "dflydev/dot-access-data": "v3.0.3",
+                    "doctrine/inflector": "2.1.1",
+                    "doctrine/lexer": "3.0.3",
+                    "dragonmantank/cron-expression": "v3.6.1",
+                    "egulias/email-validator": "4.0.5",
+                    "fruitcake/php-cors": "v1.4.0",
+                    "graham-campbell/result-type": "v1.2.0",
+                    "guzzlehttp/guzzle": "8.6.0",
+                    "guzzlehttp/promises": "3.2.0",
+                    "guzzlehttp/psr7": "3.6.0",
+                    "guzzlehttp/uri-template": "v2.0.1",
+                    "laravel/framework": "v13.44.1",
+                    "laravel/prompts": "v0.3.28",
+                    "laravel/serializable-closure": "v2.2.0",
+                    "laravel/tinker": "v3.2.0",
+                    "league/commonmark": "2.10.10",
+                    "league/config": "v1.2.0",
+                    "league/flysystem": "3.36.0",
+                    "league/flysystem-local": "3.35.3",
+                    "league/mime-type-detection": "1.17.0",
+                    "league/uri": "7.10.1",
+                    "league/uri-interfaces": "7.10.1",
+                    "monolog/monolog": "3.13.0",
+                    "nesbot/carbon": "3.15.1",
+                    "nette/schema": "v1.4.0",
+                    "nette/utils": "v4.1.6",
+                    "nikic/php-parser": "v5.10.0",
+                    "nunomaduro/termwind": "v2.4.1",
+                    "phpoption/phpoption": "1.10.0",
+                    "psr/clock": "1.0.0",
+                    "psr/container": "2.0.2",
+                    "psr/event-dispatcher": "1.0.0",
+                    "psr/http-client": "1.0.3",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/log": "3.0.2",
+                    "psr/simple-cache": "3.0.0",
+                    "psy/psysh": "v0.12.24",
+                    "ramsey/collection": "2.1.1",
+                    "ramsey/uuid": "4.10.0",
+                    "symfony/clock": "v8.2.0",
+                    "symfony/console": "v8.2.0",
+                    "symfony/css-selector": "v8.2.0",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/error-handler": "v8.2.0",
+                    "symfony/event-dispatcher": "v8.2.0",
+                    "symfony/event-dispatcher-contracts": "v3.8.1",
+                    "symfony/finder": "v8.2.0",
+                    "symfony/http-foundation": "v8.2.0",
+                    "symfony/http-kernel": "v8.2.0",
+                    "symfony/mailer": "v8.2.0",
+                    "symfony/mime": "v8.2.0",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-deepclone": "v1.43.2",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-idn": "v1.43.0",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/polyfill-php80": "v1.43.0",
+                    "symfony/polyfill-php82": "v1.43.0",
+                    "symfony/polyfill-php84": "v1.43.0",
+                    "symfony/polyfill-php85": "v1.44.0",
+                    "symfony/polyfill-php86": "v1.43.0",
+                    "symfony/polyfill-time": "v1.42.0",
+                    "symfony/process": "v8.2.0",
+                    "symfony/routing": "v8.2.0",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/string": "v8.2.0",
+                    "symfony/translation": "v8.2.0",
+                    "symfony/translation-contracts": "v3.8.1",
+                    "symfony/uid": "v8.2.0",
+                    "symfony/var-dumper": "v8.2.0",
+                    "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+                    "vlucas/phpdotenv": "v5.8.1",
+                    "voku/portable-ascii": "2.1.1"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 39318,
+                            "rps": 1308.9605269400076,
+                            "latency_p50_ms": 24.053,
+                            "latency_p99_ms": 33.893,
+                            "latency_mean_ms": 24.4286,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 3.026575359886057,
+                            "loadavg": "9.66 7.57 4.40"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 42427,
+                            "rps": 1412.8171254467854,
+                            "latency_p50_ms": 22.218,
+                            "latency_p99_ms": 30.99,
+                            "latency_mean_ms": 22.6345,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 2.804734579395196,
+                            "loadavg": "9.95 9.40 8.17"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 43787,
+                            "rps": 1457.884705082413,
+                            "latency_p50_ms": 21.652,
+                            "latency_p99_ms": 29.47,
+                            "latency_mean_ms": 21.9351,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 2.726700984310412,
+                            "loadavg": "9.13 8.80 8.65"
+                        }
+                    ],
+                    "rps_median": 1412.8171254467854,
+                    "rps_min": 1308.9605269400076,
+                    "rps_max": 1457.884705082413,
+                    "latency_p50_ms": 22.218,
+                    "latency_p99_ms": 30.99,
+                    "server_cpu_ms_per_req": 2.804734579395196,
+                    "bytes_per_response": 221,
+                    "errors": 0,
+                    "peak_memory_bytes": 723536,
+                    "included_files": 410,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 39701,
+                            "rps": 1321.7204198264255,
+                            "latency_p50_ms": 23.653,
+                            "latency_p99_ms": 35.051,
+                            "latency_mean_ms": 24.191599999999998,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 3.0071248079393467,
+                            "loadavg": "8.95 7.65 4.58"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 45365,
+                            "rps": 1510.2853042631461,
+                            "latency_p50_ms": 20.748,
+                            "latency_p99_ms": 29.351,
+                            "latency_mean_ms": 21.168400000000002,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 2.636538410669018,
+                            "loadavg": "9.56 9.38 8.21"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 46996,
+                            "rps": 1565.1091361897052,
+                            "latency_p50_ms": 20.088,
+                            "latency_p99_ms": 27.975,
+                            "latency_mean_ms": 20.433,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 2.5383289216103497,
+                            "loadavg": "9.73 8.98 8.72"
+                        }
+                    ],
+                    "rps_median": 1510.2853042631461,
+                    "rps_min": 1321.7204198264255,
+                    "rps_max": 1565.1091361897052,
+                    "latency_p50_ms": 20.748,
+                    "latency_p99_ms": 29.351,
+                    "server_cpu_ms_per_req": 2.636538410669018,
+                    "bytes_per_response": 227,
+                    "errors": 0,
+                    "peak_memory_bytes": 677504,
+                    "included_files": 393,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 26335,
+                            "rps": 876.1522599920866,
+                            "latency_p50_ms": 36.078,
+                            "latency_p99_ms": 48.767,
+                            "latency_mean_ms": 36.4885,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.7852287829884,
+                            "server_cpu_ms_per_req": 4.5444902980824,
+                            "loadavg": "9.57 7.98 4.82"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 27557,
+                            "rps": 917.0328680593129,
+                            "latency_p50_ms": 34.476,
+                            "latency_p99_ms": 47.086,
+                            "latency_mean_ms": 34.8693,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.7812534020394,
+                            "server_cpu_ms_per_req": 4.334486228544471,
+                            "loadavg": "9.42 9.35 8.25"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 29670,
+                            "rps": 987.4820754696572,
+                            "latency_p50_ms": 32.072,
+                            "latency_p99_ms": 43.092,
+                            "latency_mean_ms": 32.377,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.7808897876643,
+                            "server_cpu_ms_per_req": 4.026334074823054,
+                            "loadavg": "9.28 8.97 8.72"
+                        }
+                    ],
+                    "rps_median": 917.0328680593129,
+                    "rps_min": 876.1522599920866,
+                    "rps_max": 987.4820754696572,
+                    "latency_p50_ms": 34.476,
+                    "latency_p99_ms": 47.086,
+                    "server_cpu_ms_per_req": 4.334486228544471,
+                    "bytes_per_response": 231.7812534020394,
+                    "errors": 0,
+                    "peak_memory_bytes": 894216,
+                    "included_files": 435,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 36463,
+                            "rps": 1213.9171103985418,
+                            "latency_p50_ms": 25.741,
+                            "latency_p99_ms": 36.848,
+                            "latency_mean_ms": 26.3334,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149,
+                            "server_cpu_ms_per_req": 3.2744182321805666,
+                            "loadavg": "9.74 8.23 5.04"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 40413,
+                            "rps": 1345.2218908774164,
+                            "latency_p50_ms": 23.19,
+                            "latency_p99_ms": 33.373,
+                            "latency_mean_ms": 23.7662,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149.0530522356667,
+                            "server_cpu_ms_per_req": 2.95761455472249,
+                            "loadavg": "9.35 9.32 8.29"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 42241,
+                            "rps": 1406.744567743338,
+                            "latency_p50_ms": 22.256,
+                            "latency_p99_ms": 30.969,
+                            "latency_mean_ms": 22.733400000000003,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149.050756374139,
+                            "server_cpu_ms_per_req": 2.8296365616344312,
+                            "loadavg": "9.01 8.94 8.72"
+                        }
+                    ],
+                    "rps_median": 1345.2218908774164,
+                    "rps_min": 1213.9171103985418,
+                    "rps_max": 1406.744567743338,
+                    "latency_p50_ms": 23.19,
+                    "latency_p99_ms": 33.373,
+                    "server_cpu_ms_per_req": 2.95761455472249,
+                    "bytes_per_response": 2149.050756374139,
+                    "errors": 0,
+                    "peak_memory_bytes": 748552,
+                    "included_files": 419,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "symfony": {
+            "name": "Symfony",
+            "version": "v8.1.12",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 52,
+                "vendor_bytes": 15040194,
+                "vendor_php_files": 3160,
+                "package_versions": {
+                    "doctrine/collections": "3.1.1",
+                    "doctrine/dbal": "4.6.0",
+                    "doctrine/deprecations": "1.2.0",
+                    "doctrine/doctrine-bundle": "3.4.2",
+                    "doctrine/doctrine-migrations-bundle": "4.0.1",
+                    "doctrine/event-manager": "2.1.1",
+                    "doctrine/inflector": "2.1.1",
+                    "doctrine/instantiator": "2.2.0",
+                    "doctrine/lexer": "3.0.3",
+                    "doctrine/migrations": "3.10.0",
+                    "doctrine/orm": "3.8.0",
+                    "doctrine/persistence": "4.2.1",
+                    "doctrine/sql-formatter": "1.5.4",
+                    "psr/cache": "3.0.0",
+                    "psr/container": "2.0.2",
+                    "psr/event-dispatcher": "1.0.0",
+                    "psr/log": "3.0.2",
+                    "symfony/cache": "v8.1.13",
+                    "symfony/cache-contracts": "v3.8.1",
+                    "symfony/config": "v8.1.12",
+                    "symfony/console": "v8.1.12",
+                    "symfony/dependency-injection": "v8.1.13",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/doctrine-bridge": "v8.1.12",
+                    "symfony/dotenv": "v8.1.6",
+                    "symfony/error-handler": "v8.1.10",
+                    "symfony/event-dispatcher": "v8.1.5",
+                    "symfony/event-dispatcher-contracts": "v3.8.1",
+                    "symfony/filesystem": "v8.1.13",
+                    "symfony/finder": "v8.1.13",
+                    "symfony/flex": "v2.12.0",
+                    "symfony/framework-bundle": "v8.1.12",
+                    "symfony/http-foundation": "v8.1.13",
+                    "symfony/http-kernel": "v8.1.13",
+                    "symfony/polyfill-deepclone": "v1.43.2",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/polyfill-php85": "v1.44.0",
+                    "symfony/polyfill-php86": "v1.43.0",
+                    "symfony/routing": "v8.1.12",
+                    "symfony/runtime": "v8.1.12",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/stopwatch": "v8.1.13",
+                    "symfony/string": "v8.1.13",
+                    "symfony/translation-contracts": "v3.8.1",
+                    "symfony/twig-bridge": "v8.1.12",
+                    "symfony/twig-bundle": "v8.1.9",
+                    "symfony/var-dumper": "v8.1.12",
+                    "symfony/var-exporter": "v8.1.10",
+                    "symfony/yaml": "v8.1.13",
+                    "twig/twig": "v3.31.1"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 105674,
+                            "rps": 3519.562675503109,
+                            "latency_p50_ms": 8.964,
+                            "latency_p99_ms": 12.123,
+                            "latency_mean_ms": 9.0854,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 1.1254044608891498,
+                            "loadavg": "9.73 8.41 5.24"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 107888,
+                            "rps": 3593.132018293907,
+                            "latency_p50_ms": 8.763,
+                            "latency_p99_ms": 12.123,
+                            "latency_mean_ms": 8.8989,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 1.0965870161649118,
+                            "loadavg": "9.64 9.42 8.37"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 109324,
+                            "rps": 3641.6554295905253,
+                            "latency_p50_ms": 8.59,
+                            "latency_p99_ms": 13.214,
+                            "latency_mean_ms": 8.7814,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 221,
+                            "server_cpu_ms_per_req": 1.0835335242032857,
+                            "loadavg": "9.60 9.09 8.79"
+                        }
+                    ],
+                    "rps_median": 3593.132018293907,
+                    "rps_min": 3519.562675503109,
+                    "rps_max": 3641.6554295905253,
+                    "latency_p50_ms": 8.763,
+                    "latency_p99_ms": 12.123,
+                    "server_cpu_ms_per_req": 1.0965870161649118,
+                    "bytes_per_response": 221,
+                    "errors": 0,
+                    "peak_memory_bytes": 525208,
+                    "included_files": 211,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 100636,
+                            "rps": 3351.296204619418,
+                            "latency_p50_ms": 9.415,
+                            "latency_p99_ms": 12.547,
+                            "latency_mean_ms": 9.5423,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 1.1836101693231051,
+                            "loadavg": "10.07 8.64 5.45"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 100773,
+                            "rps": 3356.104229494612,
+                            "latency_p50_ms": 9.363,
+                            "latency_p99_ms": 13.379,
+                            "latency_mean_ms": 9.5283,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 1.1688057416172983,
+                            "loadavg": "9.76 9.48 8.43"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 104660,
+                            "rps": 3485.5164568929267,
+                            "latency_p50_ms": 9.056,
+                            "latency_p99_ms": 11.923,
+                            "latency_mean_ms": 9.1745,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 227,
+                            "server_cpu_ms_per_req": 1.1373542040894324,
+                            "loadavg": "9.34 9.09 8.80"
+                        }
+                    ],
+                    "rps_median": 3356.104229494612,
+                    "rps_min": 3351.296204619418,
+                    "rps_max": 3485.5164568929267,
+                    "latency_p50_ms": 9.363,
+                    "latency_p99_ms": 12.547,
+                    "server_cpu_ms_per_req": 1.1688057416172983,
+                    "bytes_per_response": 227,
+                    "errors": 0,
+                    "peak_memory_bytes": 525224,
+                    "included_files": 230,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 53435,
+                            "rps": 1778.9351703889308,
+                            "latency_p50_ms": 17.258,
+                            "latency_p99_ms": 30.431,
+                            "latency_mean_ms": 17.987299999999998,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.7841676803593,
+                            "server_cpu_ms_per_req": 2.2194991110695237,
+                            "loadavg": "9.55 8.66 5.61"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 57840,
+                            "rps": 1926.3943503090175,
+                            "latency_p50_ms": 16.31,
+                            "latency_p99_ms": 23.074,
+                            "latency_mean_ms": 16.600099999999998,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.78103388658369,
+                            "server_cpu_ms_per_req": 2.06495235131397,
+                            "loadavg": "9.20 9.37 8.44"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 60919,
+                            "rps": 2028.6718781167783,
+                            "latency_p50_ms": 15.582,
+                            "latency_p99_ms": 21.107,
+                            "latency_mean_ms": 15.764,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 231.78031484430144,
+                            "server_cpu_ms_per_req": 1.9560358508839606,
+                            "loadavg": "9.05 9.05 8.80"
+                        }
+                    ],
+                    "rps_median": 1926.3943503090175,
+                    "rps_min": 1778.9351703889308,
+                    "rps_max": 2028.6718781167783,
+                    "latency_p50_ms": 16.31,
+                    "latency_p99_ms": 23.074,
+                    "server_cpu_ms_per_req": 2.06495235131397,
+                    "bytes_per_response": 231.78103388658369,
+                    "errors": 0,
+                    "peak_memory_bytes": 642936,
+                    "included_files": 381,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 87256,
+                            "rps": 2906.318912076925,
+                            "latency_p50_ms": 10.842,
+                            "latency_p99_ms": 14.66,
+                            "latency_mean_ms": 11.003,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149,
+                            "server_cpu_ms_per_req": 1.3654872902723023,
+                            "loadavg": "9.36 8.73 5.76"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 87929,
+                            "rps": 2929.0851200217353,
+                            "latency_p50_ms": 10.736,
+                            "latency_p99_ms": 14.861,
+                            "latency_mean_ms": 10.9181,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149.024383309261,
+                            "server_cpu_ms_per_req": 1.3522338477635365,
+                            "loadavg": "9.27 9.37 8.48"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 91995,
+                            "rps": 3063.9841626040857,
+                            "latency_p50_ms": 10.27,
+                            "latency_p99_ms": 14.034,
+                            "latency_mean_ms": 10.437100000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2149,
+                            "server_cpu_ms_per_req": 1.2923337898798848,
+                            "loadavg": "8.98 9.05 8.81"
+                        }
+                    ],
+                    "rps_median": 2929.0851200217353,
+                    "rps_min": 2906.318912076925,
+                    "rps_max": 3063.9841626040857,
+                    "latency_p50_ms": 10.736,
+                    "latency_p99_ms": 14.66,
+                    "server_cpu_ms_per_req": 1.3522338477635365,
+                    "bytes_per_response": 2149,
+                    "errors": 0,
+                    "peak_memory_bytes": 553896,
+                    "included_files": 258,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "slim": {
+            "name": "Slim",
+            "version": "4.15.3",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 20,
+                "vendor_bytes": 2198846,
+                "vendor_php_files": 578,
+                "package_versions": {
+                    "fig/http-message-util": "1.1.5",
+                    "laravel/serializable-closure": "v2.2.0",
+                    "nikic/fast-route": "1.3.1",
+                    "php-di/invoker": "2.3.7",
+                    "php-di/php-di": "7.1.1",
+                    "psr/container": "2.0.2",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/http-server-handler": "1.0.2",
+                    "psr/http-server-middleware": "1.0.2",
+                    "psr/log": "3.0.2",
+                    "ralouphie/getallheaders": "3.0.3",
+                    "slim/psr7": "1.8.1",
+                    "slim/slim": "4.15.3",
+                    "slim/twig-view": "3.4.1",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/polyfill-php81": "v1.38.1",
+                    "twig/twig": "v3.31.1"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 172809,
+                            "rps": 5757.323463769231,
+                            "latency_p50_ms": 5.484,
+                            "latency_p99_ms": 7.314,
+                            "latency_mean_ms": 5.5534,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 186,
+                            "server_cpu_ms_per_req": 0.6888390708817249,
+                            "loadavg": "9.99 8.97 5.97"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 171360,
+                            "rps": 5707.616740597113,
+                            "latency_p50_ms": 5.498,
+                            "latency_p99_ms": 7.925,
+                            "latency_mean_ms": 5.601100000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 186,
+                            "server_cpu_ms_per_req": 0.6862074871615312,
+                            "loadavg": "9.23 9.32 8.51"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 178543,
+                            "rps": 5949.131019628737,
+                            "latency_p50_ms": 5.287,
+                            "latency_p99_ms": 7.435,
+                            "latency_mean_ms": 5.3741,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 186,
+                            "server_cpu_ms_per_req": 0.6603024145443954,
+                            "loadavg": "9.07 9.12 8.85"
+                        }
+                    ],
+                    "rps_median": 5757.323463769231,
+                    "rps_min": 5707.616740597113,
+                    "rps_max": 5949.131019628737,
+                    "latency_p50_ms": 5.484,
+                    "latency_p99_ms": 7.435,
+                    "server_cpu_ms_per_req": 0.6862074871615312,
+                    "bytes_per_response": 186,
+                    "errors": 0,
+                    "peak_memory_bytes": 399880,
+                    "included_files": 156,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 163220,
+                            "rps": 5435.555794738068,
+                            "latency_p50_ms": 5.772,
+                            "latency_p99_ms": 8.253,
+                            "latency_mean_ms": 5.8816999999999995,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.7211752420046563,
+                            "loadavg": "9.83 9.03 6.12"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 167525,
+                            "rps": 5579.452215526288,
+                            "latency_p50_ms": 5.61,
+                            "latency_p99_ms": 8.261,
+                            "latency_mean_ms": 5.7301,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.6989544605282794,
+                            "loadavg": "9.85 9.47 8.59"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 173271,
+                            "rps": 5772.664348241405,
+                            "latency_p50_ms": 5.46,
+                            "latency_p99_ms": 7.448,
+                            "latency_mean_ms": 5.5385,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 193,
+                            "server_cpu_ms_per_req": 0.6828964627664179,
+                            "loadavg": "9.42 9.20 8.89"
+                        }
+                    ],
+                    "rps_median": 5579.452215526288,
+                    "rps_min": 5435.555794738068,
+                    "rps_max": 5772.664348241405,
+                    "latency_p50_ms": 5.61,
+                    "latency_p99_ms": 8.253,
+                    "server_cpu_ms_per_req": 0.6989544605282794,
+                    "bytes_per_response": 193,
+                    "errors": 0,
+                    "peak_memory_bytes": 401560,
+                    "included_files": 156,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 140162,
+                            "rps": 4669.299639700181,
+                            "latency_p50_ms": 6.749,
+                            "latency_p99_ms": 9.137,
+                            "latency_mean_ms": 6.8481000000000005,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.78290121430916,
+                            "server_cpu_ms_per_req": 0.8472701516816256,
+                            "loadavg": "9.62 9.09 6.28"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 141961,
+                            "rps": 4728.692984609006,
+                            "latency_p50_ms": 6.615,
+                            "latency_p99_ms": 9.813,
+                            "latency_mean_ms": 6.7631000000000006,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.78063693549637,
+                            "server_cpu_ms_per_req": 0.824675544691852,
+                            "loadavg": "9.50 9.40 8.60"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 148949,
+                            "rps": 4961.451643558927,
+                            "latency_p50_ms": 6.356,
+                            "latency_p99_ms": 8.536,
+                            "latency_mean_ms": 6.4448,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 197.7808713049433,
+                            "server_cpu_ms_per_req": 0.7969780260357573,
+                            "loadavg": "9.44 9.24 8.92"
+                        }
+                    ],
+                    "rps_median": 4728.692984609006,
+                    "rps_min": 4669.299639700181,
+                    "rps_max": 4961.451643558927,
+                    "latency_p50_ms": 6.615,
+                    "latency_p99_ms": 9.137,
+                    "server_cpu_ms_per_req": 0.824675544691852,
+                    "bytes_per_response": 197.7808713049433,
+                    "errors": 0,
+                    "peak_memory_bytes": 400920,
+                    "included_files": 156,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 139879,
+                            "rps": 4659.403590078145,
+                            "latency_p50_ms": 6.765,
+                            "latency_p99_ms": 9.193,
+                            "latency_mean_ms": 6.8618999999999994,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115.0150844658597,
+                            "server_cpu_ms_per_req": 0.8440012939755075,
+                            "loadavg": "9.38 9.07 6.39"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 146948,
+                            "rps": 4894.9293038672895,
+                            "latency_p50_ms": 6.428,
+                            "latency_p99_ms": 8.853,
+                            "latency_mean_ms": 6.532,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115.0143588208075,
+                            "server_cpu_ms_per_req": 0.8067461074665868,
+                            "loadavg": "9.66 9.45 8.65"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 148659,
+                            "rps": 4952.909890783704,
+                            "latency_p50_ms": 6.365,
+                            "latency_p99_ms": 8.58,
+                            "latency_mean_ms": 6.4563999999999995,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2115,
+                            "server_cpu_ms_per_req": 0.7975806241129026,
+                            "loadavg": "9.53 9.30 8.96"
+                        }
+                    ],
+                    "rps_median": 4894.9293038672895,
+                    "rps_min": 4659.403590078145,
+                    "rps_max": 4952.909890783704,
+                    "latency_p50_ms": 6.428,
+                    "latency_p99_ms": 8.853,
+                    "server_cpu_ms_per_req": 0.8067461074665868,
+                    "bytes_per_response": 2115.0143588208075,
+                    "errors": 0,
+                    "peak_memory_bytes": 428720,
+                    "included_files": 163,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "codeigniter": {
+            "name": "CodeIgniter",
+            "version": "v4.7.6",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 3,
+                "vendor_bytes": 4146614,
+                "vendor_php_files": 716,
+                "package_versions": {
+                    "codeigniter4/framework": "v4.7.6",
+                    "laminas/laminas-escaper": "2.19.0",
+                    "psr/log": "3.0.2"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 115560,
+                            "rps": 3849.353825868304,
+                            "latency_p50_ms": 8.204,
+                            "latency_p99_ms": 10.893,
+                            "latency_mean_ms": 8.3071,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 233,
+                            "server_cpu_ms_per_req": 1.0322235894773277,
+                            "loadavg": "9.69 9.17 6.54"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 117642,
+                            "rps": 3918.580059170086,
+                            "latency_p50_ms": 8.044,
+                            "latency_p99_ms": 10.696,
+                            "latency_mean_ms": 8.1605,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 233,
+                            "server_cpu_ms_per_req": 1.0136664116557013,
+                            "loadavg": "9.44 9.38 8.67"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 120466,
+                            "rps": 4012.620705717077,
+                            "latency_p50_ms": 7.868,
+                            "latency_p99_ms": 10.354,
+                            "latency_mean_ms": 7.9685,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 233,
+                            "server_cpu_ms_per_req": 0.98848032639915,
+                            "loadavg": "9.72 9.37 9.00"
+                        }
+                    ],
+                    "rps_median": 3918.580059170086,
+                    "rps_min": 3849.353825868304,
+                    "rps_max": 4012.620705717077,
+                    "latency_p50_ms": 8.044,
+                    "latency_p99_ms": 10.696,
+                    "server_cpu_ms_per_req": 1.0136664116557013,
+                    "bytes_per_response": 233,
+                    "errors": 0,
+                    "peak_memory_bytes": 469944,
+                    "included_files": 121,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 106641,
+                            "rps": 3552.8944190562356,
+                            "latency_p50_ms": 8.891,
+                            "latency_p99_ms": 11.902,
+                            "latency_mean_ms": 9.001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 254,
+                            "server_cpu_ms_per_req": 1.115304235706717,
+                            "loadavg": "9.42 9.16 6.65"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 113286,
+                            "rps": 3773.7740922210505,
+                            "latency_p50_ms": 8.366,
+                            "latency_p99_ms": 10.946,
+                            "latency_mean_ms": 8.4739,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 254,
+                            "server_cpu_ms_per_req": 1.0519826545204174,
+                            "loadavg": "9.78 9.46 8.73"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 111249,
+                            "rps": 3705.361154556283,
+                            "latency_p50_ms": 8.493,
+                            "latency_p99_ms": 11.817,
+                            "latency_mean_ms": 8.629700000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 254,
+                            "server_cpu_ms_per_req": 1.0638704707458044,
+                            "loadavg": "9.26 9.28 8.98"
+                        }
+                    ],
+                    "rps_median": 3705.361154556283,
+                    "rps_min": 3552.8944190562356,
+                    "rps_max": 3773.7740922210505,
+                    "latency_p50_ms": 8.493,
+                    "latency_p99_ms": 11.817,
+                    "server_cpu_ms_per_req": 1.0638704707458044,
+                    "bytes_per_response": 254,
+                    "errors": 0,
+                    "peak_memory_bytes": 472496,
+                    "included_files": 124,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 72854,
+                            "rps": 2425.844894366332,
+                            "latency_p50_ms": 12.911,
+                            "latency_p99_ms": 18.975,
+                            "latency_mean_ms": 13.1816,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 258.7833337908694,
+                            "server_cpu_ms_per_req": 1.6388619430642106,
+                            "loadavg": "9.37 9.18 6.76"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 78068,
+                            "rps": 2599.937382765447,
+                            "latency_p50_ms": 12.085,
+                            "latency_p99_ms": 16.897,
+                            "latency_mean_ms": 12.299299999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 258.78071681098527,
+                            "server_cpu_ms_per_req": 1.5115650842854949,
+                            "loadavg": "10.40 9.67 8.83"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 79820,
+                            "rps": 2658.117089358457,
+                            "latency_p50_ms": 11.846,
+                            "latency_p99_ms": 15.994,
+                            "latency_mean_ms": 12.0293,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 258.7846780255575,
+                            "server_cpu_ms_per_req": 1.4908011275369581,
+                            "loadavg": "9.02 9.22 8.98"
+                        }
+                    ],
+                    "rps_median": 2599.937382765447,
+                    "rps_min": 2425.844894366332,
+                    "rps_max": 2658.117089358457,
+                    "latency_p50_ms": 12.085,
+                    "latency_p99_ms": 16.897,
+                    "server_cpu_ms_per_req": 1.5115650842854949,
+                    "bytes_per_response": 258.7833337908694,
+                    "errors": 0,
+                    "peak_memory_bytes": 486408,
+                    "included_files": 139,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 102780,
+                            "rps": 3423.1674430464604,
+                            "latency_p50_ms": 9.196,
+                            "latency_p99_ms": 12.689,
+                            "latency_mean_ms": 9.3403,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2161,
+                            "server_cpu_ms_per_req": 1.1555315236427322,
+                            "loadavg": "9.98 9.36 6.94"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 106150,
+                            "rps": 3535.2046771940168,
+                            "latency_p50_ms": 8.905,
+                            "latency_p99_ms": 12.226,
+                            "latency_mean_ms": 9.045200000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2161.020310880829,
+                            "server_cpu_ms_per_req": 1.1195997550635892,
+                            "loadavg": "10.96 9.93 8.95"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 109436,
+                            "rps": 3645.056813870747,
+                            "latency_p50_ms": 8.662,
+                            "latency_p99_ms": 11.351,
+                            "latency_mean_ms": 8.7726,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2161,
+                            "server_cpu_ms_per_req": 1.0908066998062795,
+                            "loadavg": "9.60 9.35 9.03"
+                        }
+                    ],
+                    "rps_median": 3535.2046771940168,
+                    "rps_min": 3423.1674430464604,
+                    "rps_max": 3645.056813870747,
+                    "latency_p50_ms": 8.905,
+                    "latency_p99_ms": 12.226,
+                    "server_cpu_ms_per_req": 1.1195997550635892,
+                    "bytes_per_response": 2161,
+                    "errors": 0,
+                    "peak_memory_bytes": 508520,
+                    "included_files": 126,
+                    "probe_requests": 200,
+                    "probe_opcache_on": true,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "plain-worker": {
+            "name": "Plain PHP, worker mode",
+            "version": null,
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 0,
+                "vendor_bytes": 0,
+                "vendor_php_files": 0,
+                "package_versions": []
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 489549,
+                            "rps": 16316.019020540929,
+                            "latency_p50_ms": 1.904,
+                            "latency_p99_ms": 5.314,
+                            "latency_mean_ms": 2.005,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 156,
+                            "server_cpu_ms_per_req": 0.184716761754186,
+                            "loadavg": "7.51 8.79 6.85"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 496945,
+                            "rps": 16560.83885900054,
+                            "latency_p50_ms": 1.875,
+                            "latency_p99_ms": 5.212,
+                            "latency_mean_ms": 1.9732,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 156,
+                            "server_cpu_ms_per_req": 0.18225672257493283,
+                            "loadavg": "7.91 9.25 8.77"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 505280,
+                            "rps": 16838.513727897578,
+                            "latency_p50_ms": 1.849,
+                            "latency_p99_ms": 5.131,
+                            "latency_mean_ms": 1.9410999999999998,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 156,
+                            "server_cpu_ms_per_req": 0.18102148313806204,
+                            "loadavg": "7.47 8.85 8.88"
+                        }
+                    ],
+                    "rps_median": 16560.83885900054,
+                    "rps_min": 16316.019020540929,
+                    "rps_max": 16838.513727897578,
+                    "latency_p50_ms": 1.875,
+                    "latency_p99_ms": 5.212,
+                    "server_cpu_ms_per_req": 0.18225672257493283,
+                    "bytes_per_response": 156,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 431111,
+                            "rps": 14366.08030717235,
+                            "latency_p50_ms": 2.16,
+                            "latency_p99_ms": 6.158,
+                            "latency_mean_ms": 2.2822,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 161,
+                            "server_cpu_ms_per_req": 0.20995790875203835,
+                            "loadavg": "6.38 8.33 6.77"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 459153,
+                            "rps": 15301.864675745392,
+                            "latency_p50_ms": 2.025,
+                            "latency_p99_ms": 6.044,
+                            "latency_mean_ms": 2.1543,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 161,
+                            "server_cpu_ms_per_req": 0.1860725967161273,
+                            "loadavg": "8.40 9.19 8.77"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 534720,
+                            "rps": 17765.22611808513,
+                            "latency_p50_ms": 1.745,
+                            "latency_p99_ms": 4.834,
+                            "latency_mean_ms": 1.8352,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 161,
+                            "server_cpu_ms_per_req": 0.1714428803859964,
+                            "loadavg": "5.77 8.21 8.66"
+                        }
+                    ],
+                    "rps_median": 15301.864675745392,
+                    "rps_min": 14366.08030717235,
+                    "rps_max": 17765.22611808513,
+                    "latency_p50_ms": 2.025,
+                    "latency_p99_ms": 6.044,
+                    "server_cpu_ms_per_req": 0.1860725967161273,
+                    "bytes_per_response": 161,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 189774,
+                            "rps": 6323.128899581853,
+                            "latency_p50_ms": 4.942,
+                            "latency_p99_ms": 10.046,
+                            "latency_mean_ms": 5.068,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 165.78203020434833,
+                            "server_cpu_ms_per_req": 0.5711420584484702,
+                            "loadavg": "7.89 8.48 6.89"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 210450,
+                            "rps": 7010.015645209068,
+                            "latency_p50_ms": 4.426,
+                            "latency_p99_ms": 9.242,
+                            "latency_mean_ms": 4.5764,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 165.78290330244712,
+                            "server_cpu_ms_per_req": 0.4973128629128059,
+                            "loadavg": "9.83 9.43 8.87"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 225783,
+                            "rps": 7521.776984041372,
+                            "latency_p50_ms": 4.121,
+                            "latency_p99_ms": 8.865,
+                            "latency_mean_ms": 4.2679,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 165.78310147353875,
+                            "server_cpu_ms_per_req": 0.4709727304535771,
+                            "loadavg": "7.49 8.31 8.67"
+                        }
+                    ],
+                    "rps_median": 7010.015645209068,
+                    "rps_min": 6323.128899581853,
+                    "rps_max": 7521.776984041372,
+                    "latency_p50_ms": 4.426,
+                    "latency_p99_ms": 9.242,
+                    "server_cpu_ms_per_req": 0.4973128629128059,
+                    "bytes_per_response": 165.78290330244712,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 418065,
+                            "rps": 13929.398459161604,
+                            "latency_p50_ms": 2.223,
+                            "latency_p99_ms": 6.535,
+                            "latency_mean_ms": 2.3588,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2084,
+                            "server_cpu_ms_per_req": 0.21243411670434023,
+                            "loadavg": "7.02 8.15 6.85"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 422048,
+                            "rps": 14063.700183217175,
+                            "latency_p50_ms": 2.221,
+                            "latency_p99_ms": 6.168,
+                            "latency_mean_ms": 2.3248,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2084,
+                            "server_cpu_ms_per_req": 0.20497796222230646,
+                            "loadavg": "8.29 9.10 8.78"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 500639,
+                            "rps": 16632.022088368758,
+                            "latency_p50_ms": 1.871,
+                            "latency_p99_ms": 5.068,
+                            "latency_mean_ms": 1.9567,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2084,
+                            "server_cpu_ms_per_req": 0.1829903842888788,
+                            "loadavg": "6.60 7.96 8.53"
+                        }
+                    ],
+                    "rps_median": 14063.700183217175,
+                    "rps_min": 13929.398459161604,
+                    "rps_max": 16632.022088368758,
+                    "latency_p50_ms": 2.221,
+                    "latency_p99_ms": 6.168,
+                    "server_cpu_ms_per_req": 0.20497796222230646,
+                    "bytes_per_response": 2084,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "taphra-worker": {
+            "name": "Taphra, worker mode",
+            "version": "commit 09d2798",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 26,
+                "vendor_bytes": 6637962,
+                "vendor_php_files": 1412,
+                "package_versions": {
+                    "doctrine/inflector": "2.1.1",
+                    "filp/whoops": "2.19.3",
+                    "nyholm/psr7": "1.8.3",
+                    "nyholm/psr7-server": "1.1.0",
+                    "pda/pheanstalk": "v4.0.5",
+                    "phpmailer/phpmailer": "v6.12.0",
+                    "predis/predis": "v2.4.1",
+                    "psr/container": "2.0.2",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/http-server-handler": "1.0.2",
+                    "psr/http-server-middleware": "1.0.2",
+                    "psr/log": "3.0.2",
+                    "psr/simple-cache": "3.0.0",
+                    "relay/relay": "3.0.0",
+                    "symfony/console": "v7.4.24",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/process": "v8.2.0",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/string": "v8.2.0",
+                    "symfony/yaml": "v7.4.25",
+                    "taphra/taphra": "1.0.0"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 322668,
+                            "rps": 10753.103846160511,
+                            "latency_p50_ms": 2.938,
+                            "latency_p99_ms": 7.333,
+                            "latency_mean_ms": 3.0134000000000003,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 289,
+                            "server_cpu_ms_per_req": 0.2902780505039235,
+                            "loadavg": "6.11 7.76 6.78"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 309202,
+                            "rps": 10303.195902740059,
+                            "latency_p50_ms": 3.063,
+                            "latency_p99_ms": 8.102,
+                            "latency_mean_ms": 3.1595999999999997,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 289,
+                            "server_cpu_ms_per_req": 0.27814229856210504,
+                            "loadavg": "7.87 8.85 8.71"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 359579,
+                            "rps": 11982.165524356824,
+                            "latency_p50_ms": 2.641,
+                            "latency_p99_ms": 6.465,
+                            "latency_mean_ms": 2.698,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 289,
+                            "server_cpu_ms_per_req": 0.260204108137572,
+                            "loadavg": "6.09 7.66 8.41"
+                        }
+                    ],
+                    "rps_median": 10753.103846160511,
+                    "rps_min": 10303.195902740059,
+                    "rps_max": 11982.165524356824,
+                    "latency_p50_ms": 2.938,
+                    "latency_p99_ms": 7.333,
+                    "server_cpu_ms_per_req": 0.27814229856210504,
+                    "bytes_per_response": 289,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 296669,
+                            "rps": 9884.941847844286,
+                            "latency_p50_ms": 3.176,
+                            "latency_p99_ms": 8.466,
+                            "latency_mean_ms": 3.2958000000000003,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 309,
+                            "server_cpu_ms_per_req": 0.3111643279210164,
+                            "loadavg": "6.31 7.58 6.75"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 312849,
+                            "rps": 10424.440871989189,
+                            "latency_p50_ms": 3.031,
+                            "latency_p99_ms": 7.749,
+                            "latency_mean_ms": 3.114,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 309,
+                            "server_cpu_ms_per_req": 0.28533831976448704,
+                            "loadavg": "7.37 8.60 8.63"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 336402,
+                            "rps": 11211.030361882511,
+                            "latency_p50_ms": 2.831,
+                            "latency_p99_ms": 6.786,
+                            "latency_mean_ms": 2.8802,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 309,
+                            "server_cpu_ms_per_req": 0.2802384022687142,
+                            "loadavg": "6.08 7.45 8.30"
+                        }
+                    ],
+                    "rps_median": 10424.440871989189,
+                    "rps_min": 9884.941847844286,
+                    "rps_max": 11211.030361882511,
+                    "latency_p50_ms": 3.031,
+                    "latency_p99_ms": 7.749,
+                    "server_cpu_ms_per_req": 0.28533831976448704,
+                    "bytes_per_response": 309,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 162280,
+                            "rps": 5406.220251505175,
+                            "latency_p50_ms": 5.764,
+                            "latency_p99_ms": 11.253,
+                            "latency_mean_ms": 5.9236,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 313.78142100073944,
+                            "server_cpu_ms_per_req": 0.6913934187823515,
+                            "loadavg": "7.48 7.72 6.84"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 151320,
+                            "rps": 5041.075168187417,
+                            "latency_p50_ms": 6.165,
+                            "latency_p99_ms": 12.192,
+                            "latency_mean_ms": 6.357600000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 313.7832672482157,
+                            "server_cpu_ms_per_req": 0.7299208366375892,
+                            "loadavg": "8.65 8.79 8.69"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 164418,
+                            "rps": 5477.3116046895975,
+                            "latency_p50_ms": 5.714,
+                            "latency_p99_ms": 10.656,
+                            "latency_mean_ms": 5.8423,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 313.78316242747144,
+                            "server_cpu_ms_per_req": 0.6869456932939216,
+                            "loadavg": "7.82 7.73 8.36"
+                        }
+                    ],
+                    "rps_median": 5406.220251505175,
+                    "rps_min": 5041.075168187417,
+                    "rps_max": 5477.3116046895975,
+                    "latency_p50_ms": 5.764,
+                    "latency_p99_ms": 11.253,
+                    "server_cpu_ms_per_req": 0.6913934187823515,
+                    "bytes_per_response": 313.78316242747144,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 257453,
+                            "rps": 8578.106674485553,
+                            "latency_p50_ms": 3.703,
+                            "latency_p99_ms": 8.911,
+                            "latency_mean_ms": 3.7661,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2217,
+                            "server_cpu_ms_per_req": 0.3709079443626604,
+                            "loadavg": "6.25 7.37 6.76"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 268280,
+                            "rps": 8938.788126498579,
+                            "latency_p50_ms": 3.567,
+                            "latency_p99_ms": 8.503,
+                            "latency_mean_ms": 3.612,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2217,
+                            "server_cpu_ms_per_req": 0.3569542604741315,
+                            "loadavg": "8.00 8.63 8.64"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 285651,
+                            "rps": 9518.349223794918,
+                            "latency_p50_ms": 3.349,
+                            "latency_p99_ms": 7.809,
+                            "latency_mean_ms": 3.3867,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2217,
+                            "server_cpu_ms_per_req": 0.3382239866130348,
+                            "loadavg": "7.06 7.54 8.27"
+                        }
+                    ],
+                    "rps_median": 8938.788126498579,
+                    "rps_min": 8578.106674485553,
+                    "rps_max": 9518.349223794918,
+                    "latency_p50_ms": 3.567,
+                    "latency_p99_ms": 8.503,
+                    "server_cpu_ms_per_req": 0.3569542604741315,
+                    "bytes_per_response": 2217,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "laravel-worker": {
+            "name": "Laravel, worker mode (Octane)",
+            "version": "v13.44.1",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 80,
+                "vendor_bytes": 30020230,
+                "vendor_php_files": 6411,
+                "package_versions": {
+                    "brick/math": "1.0.0",
+                    "carbonphp/carbon-doctrine-types": "3.2.1",
+                    "dflydev/dot-access-data": "v3.0.3",
+                    "doctrine/inflector": "2.1.1",
+                    "doctrine/lexer": "3.0.3",
+                    "dragonmantank/cron-expression": "v3.6.1",
+                    "egulias/email-validator": "4.0.5",
+                    "fruitcake/php-cors": "v1.4.0",
+                    "graham-campbell/result-type": "v1.2.0",
+                    "guzzlehttp/guzzle": "8.6.0",
+                    "guzzlehttp/promises": "3.2.0",
+                    "guzzlehttp/psr7": "3.6.0",
+                    "guzzlehttp/uri-template": "v2.0.1",
+                    "laminas/laminas-diactoros": "3.10.0",
+                    "laravel/framework": "v13.44.1",
+                    "laravel/octane": "v2.26.0",
+                    "laravel/prompts": "v0.3.28",
+                    "laravel/serializable-closure": "v2.2.0",
+                    "laravel/tinker": "v3.2.0",
+                    "league/commonmark": "2.10.10",
+                    "league/config": "v1.2.0",
+                    "league/flysystem": "3.36.0",
+                    "league/flysystem-local": "3.35.3",
+                    "league/mime-type-detection": "1.17.0",
+                    "league/uri": "7.10.1",
+                    "league/uri-interfaces": "7.10.1",
+                    "monolog/monolog": "3.13.0",
+                    "nesbot/carbon": "3.15.1",
+                    "nette/schema": "v1.4.0",
+                    "nette/utils": "v4.1.6",
+                    "nikic/php-parser": "v5.10.0",
+                    "nunomaduro/termwind": "v2.4.1",
+                    "phpoption/phpoption": "1.10.0",
+                    "psr/clock": "1.0.0",
+                    "psr/container": "2.0.2",
+                    "psr/event-dispatcher": "1.0.0",
+                    "psr/http-client": "1.0.3",
+                    "psr/http-factory": "1.1.0",
+                    "psr/http-message": "2.0",
+                    "psr/log": "3.0.2",
+                    "psr/simple-cache": "3.0.0",
+                    "psy/psysh": "v0.12.24",
+                    "ramsey/collection": "2.1.1",
+                    "ramsey/uuid": "4.10.0",
+                    "symfony/clock": "v8.2.0",
+                    "symfony/console": "v8.2.0",
+                    "symfony/css-selector": "v8.2.0",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/error-handler": "v8.2.0",
+                    "symfony/event-dispatcher": "v8.2.0",
+                    "symfony/event-dispatcher-contracts": "v3.8.1",
+                    "symfony/finder": "v8.2.0",
+                    "symfony/http-foundation": "v8.2.0",
+                    "symfony/http-kernel": "v8.2.0",
+                    "symfony/mailer": "v8.2.0",
+                    "symfony/mime": "v8.2.0",
+                    "symfony/polyfill-ctype": "v1.37.0",
+                    "symfony/polyfill-deepclone": "v1.43.2",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-idn": "v1.43.0",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/polyfill-php80": "v1.43.0",
+                    "symfony/polyfill-php82": "v1.43.0",
+                    "symfony/polyfill-php84": "v1.43.0",
+                    "symfony/polyfill-php85": "v1.44.0",
+                    "symfony/polyfill-php86": "v1.43.0",
+                    "symfony/polyfill-time": "v1.42.0",
+                    "symfony/process": "v8.2.0",
+                    "symfony/psr-http-message-bridge": "v8.2.0",
+                    "symfony/routing": "v8.2.0",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/string": "v8.2.0",
+                    "symfony/translation": "v8.2.0",
+                    "symfony/translation-contracts": "v3.8.1",
+                    "symfony/uid": "v8.2.0",
+                    "symfony/var-dumper": "v8.2.0",
+                    "tijsverkoyen/css-to-inline-styles": "v2.4.0",
+                    "vlucas/phpdotenv": "v5.8.1",
+                    "voku/portable-ascii": "2.1.1"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 83026,
+                            "rps": 2765.0086039770417,
+                            "latency_p50_ms": 11.245,
+                            "latency_p99_ms": 23.627,
+                            "latency_mean_ms": 11.5966,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 1.3791725242695059,
+                            "loadavg": "7.72 7.62 6.87"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 84457,
+                            "rps": 2812.440205217525,
+                            "latency_p50_ms": 11.034,
+                            "latency_p99_ms": 23.834,
+                            "latency_mean_ms": 11.414299999999999,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 1.3307881880720367,
+                            "loadavg": "9.82 8.99 8.76"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 88113,
+                            "rps": 2934.6177047041806,
+                            "latency_p50_ms": 10.605,
+                            "latency_p99_ms": 22.62,
+                            "latency_mean_ms": 10.9316,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 1.2976522079602328,
+                            "loadavg": "7.53 7.61 8.26"
+                        }
+                    ],
+                    "rps_median": 2812.440205217525,
+                    "rps_min": 2765.0086039770417,
+                    "rps_max": 2934.6177047041806,
+                    "latency_p50_ms": 11.034,
+                    "latency_p99_ms": 23.627,
+                    "server_cpu_ms_per_req": 1.3307881880720367,
+                    "bytes_per_response": 190,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 84505,
+                            "rps": 2814.32717498401,
+                            "latency_p50_ms": 11.089,
+                            "latency_p99_ms": 23.318,
+                            "latency_mean_ms": 11.396600000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 1.3534117862848352,
+                            "loadavg": "7.89 7.66 6.92"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 88423,
+                            "rps": 2944.6005294706315,
+                            "latency_p50_ms": 10.541,
+                            "latency_p99_ms": 23.096,
+                            "latency_mean_ms": 10.913200000000002,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 1.26365359691483,
+                            "loadavg": "10.64 9.33 8.89"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 92963,
+                            "rps": 3096.7276779392555,
+                            "latency_p50_ms": 10.067,
+                            "latency_p99_ms": 21.457,
+                            "latency_mean_ms": 10.3606,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 1.2243008831470585,
+                            "loadavg": "7.62 7.62 8.24"
+                        }
+                    ],
+                    "rps_median": 2944.6005294706315,
+                    "rps_min": 2814.32717498401,
+                    "rps_max": 3096.7276779392555,
+                    "latency_p50_ms": 10.541,
+                    "latency_p99_ms": 23.096,
+                    "server_cpu_ms_per_req": 1.26365359691483,
+                    "bytes_per_response": 195,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 72595,
+                            "rps": 2417.35151910705,
+                            "latency_p50_ms": 12.93,
+                            "latency_p99_ms": 25.532,
+                            "latency_mean_ms": 13.2469,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.78032922377574,
+                            "server_cpu_ms_per_req": 1.611522005647772,
+                            "loadavg": "8.51 7.87 7.02"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 72701,
+                            "rps": 2420.9518478967843,
+                            "latency_p50_ms": 12.914,
+                            "latency_p99_ms": 25.267,
+                            "latency_mean_ms": 13.223,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.78176366212296,
+                            "server_cpu_ms_per_req": 1.6123648230423242,
+                            "loadavg": "11.07 9.59 9.00"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 78018,
+                            "rps": 2598.5264625004734,
+                            "latency_p50_ms": 11.976,
+                            "latency_p99_ms": 24.281,
+                            "latency_mean_ms": 12.3282,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.78443436130124,
+                            "server_cpu_ms_per_req": 1.4939598297828707,
+                            "loadavg": "7.82 7.69 8.24"
+                        }
+                    ],
+                    "rps_median": 2420.9518478967843,
+                    "rps_min": 2417.35151910705,
+                    "rps_max": 2598.5264625004734,
+                    "latency_p50_ms": 12.914,
+                    "latency_p99_ms": 25.267,
+                    "server_cpu_ms_per_req": 1.611522005647772,
+                    "bytes_per_response": 199.78176366212296,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 74905,
+                            "rps": 2494.9332753152958,
+                            "latency_p50_ms": 12.497,
+                            "latency_p99_ms": 25.292,
+                            "latency_mean_ms": 12.839,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2141,
+                            "server_cpu_ms_per_req": 1.5574906348040851,
+                            "loadavg": "8.06 7.84 7.05"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 77661,
+                            "rps": 2586.42747860305,
+                            "latency_p50_ms": 12.032,
+                            "latency_p99_ms": 24.583,
+                            "latency_mean_ms": 12.385200000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2141,
+                            "server_cpu_ms_per_req": 1.5030616654434013,
+                            "loadavg": "9.47 9.37 8.95"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 78196,
+                            "rps": 2603.9836861068097,
+                            "latency_p50_ms": 11.979,
+                            "latency_p99_ms": 24.411,
+                            "latency_mean_ms": 12.3024,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2141,
+                            "server_cpu_ms_per_req": 1.4875105504117858,
+                            "loadavg": "8.48 7.88 8.27"
+                        }
+                    ],
+                    "rps_median": 2586.42747860305,
+                    "rps_min": 2494.9332753152958,
+                    "rps_max": 2603.9836861068097,
+                    "latency_p50_ms": 12.032,
+                    "latency_p99_ms": 24.583,
+                    "server_cpu_ms_per_req": 1.5030616654434013,
+                    "bytes_per_response": 2141,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "symfony-worker": {
+            "name": "Symfony, worker mode",
+            "version": "v8.1.12",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 52,
+                "vendor_bytes": 15040194,
+                "vendor_php_files": 3160,
+                "package_versions": {
+                    "doctrine/collections": "3.1.1",
+                    "doctrine/dbal": "4.6.0",
+                    "doctrine/deprecations": "1.2.0",
+                    "doctrine/doctrine-bundle": "3.4.2",
+                    "doctrine/doctrine-migrations-bundle": "4.0.1",
+                    "doctrine/event-manager": "2.1.1",
+                    "doctrine/inflector": "2.1.1",
+                    "doctrine/instantiator": "2.2.0",
+                    "doctrine/lexer": "3.0.3",
+                    "doctrine/migrations": "3.10.0",
+                    "doctrine/orm": "3.8.0",
+                    "doctrine/persistence": "4.2.1",
+                    "doctrine/sql-formatter": "1.5.4",
+                    "psr/cache": "3.0.0",
+                    "psr/container": "2.0.2",
+                    "psr/event-dispatcher": "1.0.0",
+                    "psr/log": "3.0.2",
+                    "symfony/cache": "v8.1.13",
+                    "symfony/cache-contracts": "v3.8.1",
+                    "symfony/config": "v8.1.12",
+                    "symfony/console": "v8.1.12",
+                    "symfony/dependency-injection": "v8.1.13",
+                    "symfony/deprecation-contracts": "v3.8.1",
+                    "symfony/doctrine-bridge": "v8.1.12",
+                    "symfony/dotenv": "v8.1.6",
+                    "symfony/error-handler": "v8.1.10",
+                    "symfony/event-dispatcher": "v8.1.5",
+                    "symfony/event-dispatcher-contracts": "v3.8.1",
+                    "symfony/filesystem": "v8.1.13",
+                    "symfony/finder": "v8.1.13",
+                    "symfony/flex": "v2.12.0",
+                    "symfony/framework-bundle": "v8.1.12",
+                    "symfony/http-foundation": "v8.1.13",
+                    "symfony/http-kernel": "v8.1.13",
+                    "symfony/polyfill-deepclone": "v1.43.2",
+                    "symfony/polyfill-intl-grapheme": "v1.43.3",
+                    "symfony/polyfill-intl-normalizer": "v1.43.0",
+                    "symfony/polyfill-mbstring": "v1.43.3",
+                    "symfony/polyfill-php85": "v1.44.0",
+                    "symfony/polyfill-php86": "v1.43.0",
+                    "symfony/routing": "v8.1.12",
+                    "symfony/runtime": "v8.1.12",
+                    "symfony/service-contracts": "v3.8.1",
+                    "symfony/stopwatch": "v8.1.13",
+                    "symfony/string": "v8.1.13",
+                    "symfony/translation-contracts": "v3.8.1",
+                    "symfony/twig-bridge": "v8.1.12",
+                    "symfony/twig-bundle": "v8.1.9",
+                    "symfony/var-dumper": "v8.1.12",
+                    "symfony/var-exporter": "v8.1.10",
+                    "symfony/yaml": "v8.1.13",
+                    "twig/twig": "v3.31.1"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 215911,
+                            "rps": 7192.930965039606,
+                            "latency_p50_ms": 4.432,
+                            "latency_p99_ms": 10.098,
+                            "latency_mean_ms": 4.4808,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 0.4681290855954537,
+                            "loadavg": "7.07 7.61 7.01"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 232870,
+                            "rps": 7757.784427138074,
+                            "latency_p50_ms": 4.114,
+                            "latency_p99_ms": 9.413,
+                            "latency_mean_ms": 4.1526000000000005,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 0.430348439043243,
+                            "loadavg": "8.33 9.07 8.87"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 237325,
+                            "rps": 7908.1656454556,
+                            "latency_p50_ms": 4.044,
+                            "latency_p99_ms": 9.045,
+                            "latency_mean_ms": 4.0679,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 190,
+                            "server_cpu_ms_per_req": 0.42321725060570947,
+                            "loadavg": "7.12 7.60 8.16"
+                        }
+                    ],
+                    "rps_median": 7757.784427138074,
+                    "rps_min": 7192.930965039606,
+                    "rps_max": 7908.1656454556,
+                    "latency_p50_ms": 4.114,
+                    "latency_p99_ms": 9.413,
+                    "server_cpu_ms_per_req": 0.430348439043243,
+                    "bytes_per_response": 190,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 214121,
+                            "rps": 7133.732505537262,
+                            "latency_p50_ms": 4.476,
+                            "latency_p99_ms": 10.08,
+                            "latency_mean_ms": 4.5115,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 0.476773968924113,
+                            "loadavg": "6.95 7.50 7.00"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 218048,
+                            "rps": 7265.610359519227,
+                            "latency_p50_ms": 4.402,
+                            "latency_p99_ms": 9.862,
+                            "latency_mean_ms": 4.4304,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 0.4654111296595245,
+                            "loadavg": "6.68 8.57 8.71"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 225475,
+                            "rps": 7511.832531327148,
+                            "latency_p50_ms": 4.26,
+                            "latency_p99_ms": 9.508,
+                            "latency_mean_ms": 4.2826,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 195,
+                            "server_cpu_ms_per_req": 0.44966801197472006,
+                            "loadavg": "7.37 7.59 8.13"
+                        }
+                    ],
+                    "rps_median": 7265.610359519227,
+                    "rps_min": 7133.732505537262,
+                    "rps_max": 7511.832531327148,
+                    "latency_p50_ms": 4.402,
+                    "latency_p99_ms": 9.862,
+                    "server_cpu_ms_per_req": 0.4654111296595245,
+                    "bytes_per_response": 195,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 166950,
+                            "rps": 5560.574153678615,
+                            "latency_p50_ms": 5.691,
+                            "latency_p99_ms": 12.449,
+                            "latency_mean_ms": 5.776,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.78093441150045,
+                            "server_cpu_ms_per_req": 0.6367994429469901,
+                            "loadavg": "7.08 7.48 7.01"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 173726,
+                            "rps": 5786.309369407321,
+                            "latency_p50_ms": 5.466,
+                            "latency_p99_ms": 12.011,
+                            "latency_mean_ms": 5.5543000000000005,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.78302038842776,
+                            "server_cpu_ms_per_req": 0.6142248655929452,
+                            "loadavg": "6.31 8.23 8.59"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 177202,
+                            "rps": 5903.369396672129,
+                            "latency_p50_ms": 5.378,
+                            "latency_p99_ms": 11.62,
+                            "latency_mean_ms": 5.4392,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 199.7824178056681,
+                            "server_cpu_ms_per_req": 0.6044022810126296,
+                            "loadavg": "7.13 7.49 8.07"
+                        }
+                    ],
+                    "rps_median": 5786.309369407321,
+                    "rps_min": 5560.574153678615,
+                    "rps_max": 5903.369396672129,
+                    "latency_p50_ms": 5.466,
+                    "latency_p99_ms": 12.011,
+                    "server_cpu_ms_per_req": 0.6142248655929452,
+                    "bytes_per_response": 199.7824178056681,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 195147,
+                            "rps": 6502.232567459742,
+                            "latency_p50_ms": 4.893,
+                            "latency_p99_ms": 11.016,
+                            "latency_mean_ms": 4.9494,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2118,
+                            "server_cpu_ms_per_req": 0.5251434713318678,
+                            "loadavg": "6.28 7.20 6.94"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 205605,
+                            "rps": 6847.77366340354,
+                            "latency_p50_ms": 4.668,
+                            "latency_p99_ms": 10.251,
+                            "latency_mean_ms": 4.694100000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2118,
+                            "server_cpu_ms_per_req": 0.5039342768901535,
+                            "loadavg": "6.97 8.14 8.54"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 205769,
+                            "rps": 6855.749720372877,
+                            "latency_p50_ms": 4.66,
+                            "latency_p99_ms": 10.335,
+                            "latency_mean_ms": 4.6901,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2118,
+                            "server_cpu_ms_per_req": 0.49610947227230534,
+                            "loadavg": "6.73 7.33 7.99"
+                        }
+                    ],
+                    "rps_median": 6847.77366340354,
+                    "rps_min": 6502.232567459742,
+                    "rps_max": 6855.749720372877,
+                    "latency_p50_ms": 4.668,
+                    "latency_p99_ms": 10.335,
+                    "server_cpu_ms_per_req": 0.5039342768901535,
+                    "bytes_per_response": 2118,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        },
+        "codeigniter-worker": {
+            "name": "CodeIgniter, worker mode",
+            "version": "v4.7.6",
+            "verified": true,
+            "notes": "",
+            "footprint": {
+                "composer_packages": 3,
+                "vendor_bytes": 4146614,
+                "vendor_php_files": 716,
+                "package_versions": {
+                    "codeigniter4/framework": "v4.7.6",
+                    "laminas/laminas-escaper": "2.19.0",
+                    "psr/log": "3.0.2"
+                }
+            },
+            "scenarios": {
+                "hello": {
+                    "runs": [
+                        {
+                            "file": "hello.run1.json",
+                            "requests": 77523,
+                            "rps": 2581.5897481818592,
+                            "latency_p50_ms": 12.03,
+                            "latency_p99_ms": 24.703,
+                            "latency_mean_ms": 12.4118,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 202,
+                            "server_cpu_ms_per_req": 1.5052848186989667,
+                            "loadavg": "6.92 7.25 6.96"
+                        },
+                        {
+                            "file": "hello.run2.json",
+                            "requests": 80832,
+                            "rps": 2692.295970698899,
+                            "latency_p50_ms": 11.547,
+                            "latency_p99_ms": 23.527,
+                            "latency_mean_ms": 11.8971,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 202,
+                            "server_cpu_ms_per_req": 1.4455400583927158,
+                            "loadavg": "7.65 8.18 8.54"
+                        },
+                        {
+                            "file": "hello.run3.json",
+                            "requests": 82523,
+                            "rps": 2748.66412185772,
+                            "latency_p50_ms": 11.281,
+                            "latency_p99_ms": 23.254,
+                            "latency_mean_ms": 11.6586,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 202,
+                            "server_cpu_ms_per_req": 1.4115769785393164,
+                            "loadavg": "8.04 7.60 8.06"
+                        }
+                    ],
+                    "rps_median": 2692.295970698899,
+                    "rps_min": 2581.5897481818592,
+                    "rps_max": 2748.66412185772,
+                    "latency_p50_ms": 11.547,
+                    "latency_p99_ms": 23.527,
+                    "server_cpu_ms_per_req": 1.4455400583927158,
+                    "bytes_per_response": 202,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "json": {
+                    "runs": [
+                        {
+                            "file": "json.run1.json",
+                            "requests": 75627,
+                            "rps": 2518.322161491425,
+                            "latency_p50_ms": 12.355,
+                            "latency_p99_ms": 24.568,
+                            "latency_mean_ms": 12.715,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 222,
+                            "server_cpu_ms_per_req": 1.5533401959617597,
+                            "loadavg": "8.57 7.62 7.10"
+                        },
+                        {
+                            "file": "json.run2.json",
+                            "requests": 77585,
+                            "rps": 2583.994474778019,
+                            "latency_p50_ms": 12.02,
+                            "latency_p99_ms": 24.182,
+                            "latency_mean_ms": 12.3939,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 222,
+                            "server_cpu_ms_per_req": 1.5113706644325577,
+                            "loadavg": "8.14 8.25 8.54"
+                        },
+                        {
+                            "file": "json.run3.json",
+                            "requests": 76995,
+                            "rps": 2564.0480008967425,
+                            "latency_p50_ms": 12.078,
+                            "latency_p99_ms": 24.464,
+                            "latency_mean_ms": 12.491,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 222,
+                            "server_cpu_ms_per_req": 1.5202288200532503,
+                            "loadavg": "8.08 7.69 8.06"
+                        }
+                    ],
+                    "rps_median": 2564.0480008967425,
+                    "rps_min": 2518.322161491425,
+                    "rps_max": 2583.994474778019,
+                    "latency_p50_ms": 12.078,
+                    "latency_p99_ms": 24.464,
+                    "server_cpu_ms_per_req": 1.5202288200532503,
+                    "bytes_per_response": 222,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "db": {
+                    "runs": [
+                        {
+                            "file": "db.run1.json",
+                            "requests": 59311,
+                            "rps": 1974.8974817068674,
+                            "latency_p50_ms": 15.949,
+                            "latency_p99_ms": 27.737,
+                            "latency_mean_ms": 16.1948,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 226.78199659422367,
+                            "server_cpu_ms_per_req": 2.002619008278397,
+                            "loadavg": "9.16 7.89 7.21"
+                        },
+                        {
+                            "file": "db.run2.json",
+                            "requests": 59926,
+                            "rps": 1995.7641549354548,
+                            "latency_p50_ms": 15.744,
+                            "latency_p99_ms": 27.573,
+                            "latency_mean_ms": 16.0262,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 226.78029569802757,
+                            "server_cpu_ms_per_req": 1.9849433301071322,
+                            "loadavg": "8.60 8.36 8.57"
+                        },
+                        {
+                            "file": "db.run3.json",
+                            "requests": 60675,
+                            "rps": 2020.702652347492,
+                            "latency_p50_ms": 15.575,
+                            "latency_p99_ms": 27.318,
+                            "latency_mean_ms": 15.8303,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 226.78450762257933,
+                            "server_cpu_ms_per_req": 1.9569740585084467,
+                            "loadavg": "8.27 7.79 8.08"
+                        }
+                    ],
+                    "rps_median": 1995.7641549354548,
+                    "rps_min": 1974.8974817068674,
+                    "rps_max": 2020.702652347492,
+                    "latency_p50_ms": 15.744,
+                    "latency_p99_ms": 27.573,
+                    "server_cpu_ms_per_req": 1.9849433301071322,
+                    "bytes_per_response": 226.78199659422367,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                },
+                "html": {
+                    "runs": [
+                        {
+                            "file": "html.run1.json",
+                            "requests": 67912,
+                            "rps": 2261.6016230301857,
+                            "latency_p50_ms": 13.864,
+                            "latency_p99_ms": 25.713,
+                            "latency_mean_ms": 14.145,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2130,
+                            "server_cpu_ms_per_req": 1.7424006508422665,
+                            "loadavg": "9.10 8.03 7.29"
+                        },
+                        {
+                            "file": "html.run2.json",
+                            "requests": 71465,
+                            "rps": 2379.9092434189756,
+                            "latency_p50_ms": 13.149,
+                            "latency_p99_ms": 24.545,
+                            "latency_mean_ms": 13.4465,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2130,
+                            "server_cpu_ms_per_req": 1.6561713706009935,
+                            "loadavg": "8.35 8.34 8.56"
+                        },
+                        {
+                            "file": "html.run3.json",
+                            "requests": 71400,
+                            "rps": 2377.802989297988,
+                            "latency_p50_ms": 13.12,
+                            "latency_p99_ms": 24.667,
+                            "latency_mean_ms": 13.456100000000001,
+                            "errors": 0,
+                            "error_detail": {
+                                "connect": 0,
+                                "read": 0,
+                                "write": 0,
+                                "status": 0,
+                                "timeout": 0
+                            },
+                            "bytes_per_response": 2130,
+                            "server_cpu_ms_per_req": 1.6617171008403362,
+                            "loadavg": "9.89 8.25 8.22"
+                        }
+                    ],
+                    "rps_median": 2377.802989297988,
+                    "rps_min": 2261.6016230301857,
+                    "rps_max": 2379.9092434189756,
+                    "latency_p50_ms": 13.149,
+                    "latency_p99_ms": 24.667,
+                    "server_cpu_ms_per_req": 1.6617171008403362,
+                    "bytes_per_response": 2130,
+                    "errors": 0,
+                    "peak_memory_bytes": null,
+                    "included_files": null,
+                    "probe_requests": 0,
+                    "probe_opcache_on": false,
+                    "probe_jit_on": false
+                }
+            }
+        }
+    }
+}

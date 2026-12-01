@@ -1,0 +1,1 @@
+{"framework":"plain","scenario":"db","path":"/db","server_cpu_usec":38099225,"loadavg":"8.04 8.20 8.48","wrk":{"duration_us":10099350,"requests":111638,"bytes":22079765,"errors":{"connect":0,"read":0,"write":0,"status":0,"timeout":0},"latency_us":{"min":396,"mean":2875.3,"stdev":495.0,"max":16585,"p50":2831,"p75":3056,"p90":3310,"p99":4170,"p999":6734}}}
