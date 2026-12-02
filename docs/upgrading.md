@@ -37,6 +37,11 @@ php_min: "8.2"
 
 and then has sections for breaking changes (each with before, after and what to do), new features, deprecations and dependency changes. [`docs/upgrade/TEMPLATE.md`](upgrade/TEMPLATE.md) is the template. The [changelog](../CHANGELOG.md) lists every release.
 
+The notes so far:
+
+- [1.0.0 to 1.0.1](upgrade/1.0.0-1.0.1.md): `execute()` counts the rows it changed, and `DatabaseConnection::load()` returns the DataStores' connection.
+- [1.0.1 to 1.0.2](upgrade/1.0.1-1.0.2.md): elements print a view variable once, `save($data)` runs the save hooks on the array, a cancelled save returns `false`, and new apps lock their dependencies for PHP 8.2.
+
 To upgrade:
 
 1. Read the notes between your version and the target, and the changelog entries.

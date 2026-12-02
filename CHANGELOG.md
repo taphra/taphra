@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+A bug-fix release; see the [upgrade note](docs/upgrade/1.0.1-1.0.2.md) for the fixes a user may notice, among them one escaping workaround that must be removed.
+
 ### Fixed
 
 - A view variable passed to an element is escaped once: the element used to escape the already escaped string again, so `O'Brien & Co` showed as `O&#039;Brien &amp; Co`. Every other string an element receives is still escaped. (#5)
