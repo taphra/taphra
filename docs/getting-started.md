@@ -19,7 +19,7 @@ cd my-app
 php taphra serve
 ```
 
-`create-project` runs a post-install step that writes a random `APP_SECRET_KEY` to `.env` and creates the writable folders under `app/tmp/`. `php taphra serve` starts PHP's built-in server on http://127.0.0.1:8000 (change it with `--host` and `--port`). Open `/` for the welcome page and `/health` for a JSON response.
+`create-project` runs a post-install step that writes a random `APP_SECRET_KEY` to `.env` and creates the writable folders under `app/tmp/`. The skeleton's `composer.json` sets `config.platform.php` to `8.2.0`, so the lock file it writes also installs on PHP 8.2 ([Deployment](deployment.md#install-the-code) explains when to raise it). `php taphra serve` starts PHP's built-in server on http://127.0.0.1:8000 (change it with `--host` and `--port`). Open `/` for the welcome page and `/health` for a JSON response.
 
 An app runs in production mode unless the `APP_ENV` environment variable says otherwise: an unset or unknown value means production, with the plain error pages and no debug output. `php taphra serve` sets `APP_ENV=dev` for its server when the variable is not set, so you get the development error page while you work. [Configuration and environments](configuration.md) has the details.
 

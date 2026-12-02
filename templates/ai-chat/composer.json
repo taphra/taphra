@@ -26,6 +26,11 @@
     },
     "minimum-stability": "stable",
     "prefer-stable": true,
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        }
+    },
     "scripts": {
         "post-create-project-cmd": [
             "Taphra\\Console\\PostInstall::run",

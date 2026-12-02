@@ -33,6 +33,8 @@ composer install --no-dev --optimize-autoloader --no-interaction
 
 Run Composer with the PHP version the server runs, or pin it in `composer.json` with `"config": {"platform": {"php": "8.2.0"}}`. A lock file resolved on PHP 8.4 can pick dependency versions that refuse to load on 8.2 or 8.3.
 
+The four starters ship with that setting, so `composer create-project` and `composer update` resolve the lock for PHP 8.2 whatever PHP runs them, and the lock installs on 8.2, 8.3 and 8.4. When every machine that installs the app runs a newer PHP, raise the version (`"php": "8.4.0"`) and run `composer update` to allow packages that need it.
+
 ## Document root
 
 The web server's document root is `app/Static`. It holds `index.php`, the front controller, and your public assets (CSS, JavaScript, images). Every request that is not a file in that folder goes to `index.php`, which routes on the request URI. Nothing outside `app/Static` is served.
