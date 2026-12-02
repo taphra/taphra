@@ -32,6 +32,11 @@ use Taphra\Http\MiddlewarePipeline;
  *                ->assertCreated()
  *                ->assertJsonPath('name', 'Alice');
  *       }
+ *
+ *       public function testWebhook(): void {
+ *           $this->postRaw('/webhooks/billing', $payload, 'application/json', ['X-Signature' => $signature])
+ *                ->assertOk();
+ *       }
  *   }
  *
  * Override buildPipeline() to add your own middleware (auth, CORS, etc.):
