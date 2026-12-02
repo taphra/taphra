@@ -80,6 +80,20 @@ class TableBlueprintForeignKeyTest extends TestCase
         $this->assertCount(2, $t->getForeignKeys());
     }
 
+    public function testALongDefaultNameIsShortened(): void
+    {
+        $t = new TableBlueprint('project_assignment_history_entries');
+        $t->integer('responsible_team_member_id');
+        $t->foreign('responsible_team_member_id', 'team_members');
+        $full = 'fk_project_assignment_history_entries_responsible_team_member_id';
+        $name = $t->getForeignKeys()[0]['name'];
+        $this->assertSame(63, strlen($name));
+        $this->assertSame(substr($full, 0, 54) . '_' . substr(md5($full), 0, 8), $name);
+
+        $t->foreign('responsible_team_member_id', 'team_members', 'id', 'RESTRICT', 'RESTRICT', $full . '_given');
+        $this->assertSame($full . '_given', $t->getForeignKeys()[1]['name'], 'a name you give is used as it is');
+    }
+
     public function testNamesAreQuoted(): void
     {
         $t = new TableBlueprint('a"b');
