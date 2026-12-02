@@ -8,6 +8,7 @@ The examples on this page were run as written with PHPUnit 11 and Pest 3 on PHP 
 
 - [Setting up PHPUnit](#setting-up-phpunit)
 - [HTTP tests](#http-tests)
+- [HTML pages, redirects and HTMX](#html-pages-redirects-and-htmx)
 - [A database for tests](#a-database-for-tests)
 - [Logged-in users](#logged-in-users)
 - [Faking AI providers](#faking-ai-providers)
@@ -122,7 +123,7 @@ class PostApiTest extends HttpTestCase
 }
 ```
 
-Requests: `get($path, $headers = [])`, `post($path, $body = [], $headers = [])`, `put()`, `patch()`, `delete()` (form fields), and `postJson()`, `putJson()`, `patchJson()` (a JSON body with `Content-Type: application/json`). A query string in `$path` fills `$_GET`. `$_GET`, `$_POST` and the request method are restored after each request.
+Requests: `get($path, $headers = [])`, `post($path, $body = [], $headers = [])`, `put()`, `patch()`, `delete()` (form fields), and `postJson()`, `putJson()`, `patchJson()` (a JSON body with `Content-Type: application/json`). A query string in `$path` fills `$_GET`. The request headers are also in `$_SERVER` while the request runs, as a web server puts them (`HX-Request` as `HTTP_HX_REQUEST`, `Content-Type` as `CONTENT_TYPE`). Each request starts with status 200, and `$_GET`, `$_POST`, the request method and those `$_SERVER` entries are restored after it.
 
 Each returns a `Taphra\Testing\TestResponse`. Its assertions return the response, so they chain:
 
@@ -144,6 +145,54 @@ Each returns a `Taphra\Testing\TestResponse`. Its assertions return the response
 `getStatus()`, `getBody()`, `getHeader($name)`, `json()` and `getPsr7Response()` read the response directly.
 
 To put middleware in front of the application for one test, call `$this->withMiddleware(new SomeMiddleware())` before the request; to change it for a whole class, override `buildPipeline()`, which must end with `Taphra\Http\ActionDispatcherMiddleware`.
+
+## HTML pages, redirects and HTMX
+
+An HTML controller tests the same way, as long as its actions return. `redirect()` ends the PHP process, which would end the test run; an action that returns `$this->seeOther($url)` answers with a 303 and a `Location` header that the test can check, and `$this->header()` sets headers the test sees:
+
+```php
+// app/Controllers/NoteController.php (actions)
+public function store(): string
+{
+    // ... validate and save $_POST ...
+    return $this->seeOther('/notes');
+}
+
+public function index(): string
+{
+    if ($this->isHtmx()) {
+        $this->htmxTriggerEvent('notes-loaded');
+        return 'the list';           // the partial an HTMX swap expects
+    }
+    return 'the whole page';
+}
+```
+
+```php
+<?php
+// test/Http/NoteTest.php
+use Taphra\Testing\HttpTestCase;
+
+class NoteTest extends HttpTestCase
+{
+    public function testSavingRedirectsToTheList(): void
+    {
+        $this->post('/notes', ['body' => 'Buy milk', '_csrf_token' => \Taphra\Security::generateCsrfToken()])
+            ->assertStatus(303)
+            ->assertRedirect('/notes');
+    }
+
+    public function testHtmxGetsThePartial(): void
+    {
+        $this->get('/notes', ['HX-Request' => 'true'])
+            ->assertOk()
+            ->assertBodyEquals('the list')
+            ->assertHeader('HX-Trigger', 'notes-loaded');
+    }
+}
+```
+
+The routes are `POST /notes: note/store` and `GET /notes: note/index`. A controller that extends the skeleton's `AppController` checks the CSRF token, so the form sends one; the `X-CSRF-Token` header works too, since request headers reach `$_SERVER`.
 
 ## A database for tests
 
@@ -298,7 +347,6 @@ Pest looks in `tests/` by default; the option points it at `test/`, where `make:
 
 ## What in-process tests do not cover
 
-- **Actions that end the request.** `redirect()`, `htmxRedirect()`, `htmxRefresh()`, `sse()`, and a failed `$this->validate()` in a controller end the PHP process, which would end the test run. Test the logic around them separately, or with requests to a running server.
-- **Request headers read from `$_SERVER`.** Headers reach middleware and the PSR-7 request; of the code that reads `$_SERVER` directly, only the `Content-Type` header is filled in. `Request::headers()`, `Request::isAjax()` and the `X-CSRF-Token` header are not seen in these tests: send the CSRF token as the `_csrf_token` field instead. An MCP endpoint (`McpController`) reads the PSR-7 request on this entry, so its headers and JSON body reach it (see [MCP: testing](mcp.md#testing-mcp-code)).
+- **Actions that end the request.** `redirect()`, `htmxRedirect()`, `htmxRefresh()`, `sse()`, and a failed `$this->validate()` in a controller end the PHP process, which would end the test run. Return `$this->seeOther($url)` instead of `redirect()`, as above; test the others separately, or with requests to a running server.
+- **Headers set with PHP's `header()`.** The command line sends no headers, so a header an action sets with PHP's own `header()` is not in the response the test gets. Set it with `$this->header()` (in any controller), which also puts it in that response.
 - **What the web front controller adds.** The default security headers and the session cookie are sent by `app/Static/index.php`, not by the pipeline the tests use.
-- **The status of an earlier request.** An action that renders a page without setting a status code inherits the status of the previous request in the same process: send such a request first in its test.

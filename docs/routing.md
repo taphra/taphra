@@ -385,6 +385,13 @@ class AccountController extends AppController
         $this->redirect('/account/show/1');
     }
 
+    public function save(): string
+    {
+        // ... store the form ...
+        $this->header('Cache-Control', 'no-store');
+        return $this->seeOther('/account/show/1');   // 303, Location: /account/show/1
+    }
+
     public function export(): string
     {
         throw new HttpException(429, 'Try again in a minute');
@@ -393,7 +400,8 @@ class AccountController extends AppController
 ```
 
 - `beforeAction()` runs before every action. The base hook runs the CSRF check, so an override calls `parent::beforeAction()` first. `afterAction(string &$content)`, `beforeRender()` and `afterRender(string &$content)` are the other hooks.
-- `redirect($url)` sends a `Location` header and ends the request. Pass a path or URL you built, never one taken from the request, or the redirect can send users to another site.
+- `redirect($url)` sends a `Location` header and ends the request: it ends the PHP process, so nothing after it runs. `return $this->seeOther($url);` answers with a 303 See Other and the `Location` header and returns from the action instead, so the request ends normally (`afterAction()` and the PSR-15 middleware run) and an in-process test sees the redirect ([Testing](testing.md#html-pages-redirects-and-htmx)). For both, pass a path or URL you built, never one taken from the request, or the redirect can send users to another site.
+- `$this->header($name, $value)` sets a response header on both entries, the same way `RestController`'s does: PHP's `header()` for the web server, and the PSR-7 response of the PSR-15 pipeline (which `HttpTestCase` reads). A header set with PHP's `header()` alone does not reach that response from the command line.
 - Throw `Taphra\Exceptions\NotFoundException` (404), `ForbiddenException` (403), `UnauthorizedException` (401) or `HttpException($status, $message)` to answer with that status. In production the body is the app's `Views/error404.tpl.php` for a 404 and `Views/error500.tpl.php` for every other status (the skeleton's says "500", so give it neutral wording if you use other codes); in development the debug page keeps that status.
 - A parameter typed as a `FormRequest` subclass is built from the request, and its `authorize()` runs before the action. Validation runs when the action calls `fails()`, `errors()` or `validated()`; `validated()` refuses invalid input with a 422 ([Requests and validation](requests.md)).
 
@@ -433,4 +441,4 @@ public function index(): void
 }
 ```
 
-The other helpers read the HTMX request headers (`htmxTarget()`, `htmxTrigger()`, `htmxTriggerName()`, `htmxCurrentUrl()`) or set response headers: `htmxPushUrl($url)`, `htmxReswap($strategy)`, `htmxRetarget($selector)` and `htmxTriggerEvent($event)` return the controller so they chain; `htmxRedirect($url)` and `htmxRefresh()` end the request.
+The other helpers read the HTMX request headers (`htmxTarget()`, `htmxTrigger()`, `htmxTriggerName()`, `htmxCurrentUrl()`) or set response headers: `htmxPushUrl($url)`, `htmxReswap($strategy)`, `htmxRetarget($selector)` and `htmxTriggerEvent($event)` return the controller so they chain, and set their header the way `header()` does, so tests see it too; `htmxRedirect($url)` and `htmxRefresh()` end the request. To redirect an HTMX request and return from the action, set the header yourself: `$this->header('HX-Redirect', '/inbox'); return '';`.

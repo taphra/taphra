@@ -183,6 +183,13 @@ abstract class HttpTestCase extends TestCase
      * Build a PSR-7 ServerRequest, set superglobals so Taphra\Request works,
      * run the pipeline, and return a TestResponse.
      *
+     * As a web server does, the request headers are also in $_SERVER while
+     * the request runs (HTTP_HX_REQUEST, HTTP_ACCEPT, CONTENT_TYPE ...), for
+     * the code that reads them there (isHtmx(), Request::headers(), the
+     * X-CSRF-Token check); $_SERVER is put back afterwards. Each request
+     * starts with status 200 and a fresh Taphra\Request, so one request's
+     * status or headers never carry over to the next.
+     *
      * @param string $method    HTTP method (GET, POST, PUT, …)
      * @param string $path      Request URI path, e.g. '/users/1'
      * @param array  $body      Request body (form fields or JSON data if $asJson = true)
@@ -200,8 +207,14 @@ abstract class HttpTestCase extends TestCase
         $prevMethod  = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $prevPost    = $_POST;
         $prevGet     = $_GET;
+        $prevServer  = self::putHeadersInServer($headers);
 
         try {
+            // A new request starts as 200, as on a web server, and
+            // Taphra\Request reads it afresh (as RequestState::reset() does).
+            http_response_code(200);
+            \Taphra\Request::reset();
+
             // ── Superglobals — Taphra\Request reads these directly ───────────
             $_SERVER['REQUEST_METHOD'] = strtoupper($method);
 
@@ -261,6 +274,49 @@ abstract class HttpTestCase extends TestCase
             $_SERVER['REQUEST_METHOD'] = $prevMethod;
             $_POST                     = $prevPost;
             $_GET                      = $prevGet;
+            self::restoreServer($prevServer);
+            \Taphra\Request::reset();
+        }
+    }
+
+    /**
+     * Put request headers in $_SERVER the way a web server does: HX-Request
+     * as HTTP_HX_REQUEST, Content-Type and Content-Length as CONTENT_TYPE
+     * and CONTENT_LENGTH. Several values of one header are joined with ", ".
+     *
+     * @param  array<string, string|string[]> $headers  The request headers.
+     * @return array<string, mixed>  The keys it set, with their previous value (null when unset)
+     *                               and CONTENT_TYPE, which the pipeline sets too, for restoreServer().
+     */
+    private static function putHeadersInServer(array $headers): array
+    {
+        $previous = ['CONTENT_TYPE' => $_SERVER['CONTENT_TYPE'] ?? null];
+        foreach ($headers as $name => $value) {
+            $key = strtoupper(str_replace('-', '_', (string) $name));
+            if ($key !== 'CONTENT_TYPE' && $key !== 'CONTENT_LENGTH') {
+                $key = 'HTTP_' . $key;
+            }
+            if (!array_key_exists($key, $previous)) {
+                $previous[$key] = $_SERVER[$key] ?? null;
+            }
+            $_SERVER[$key] = is_array($value) ? implode(', ', array_map('strval', $value)) : (string) $value;
+        }
+        return $previous;
+    }
+
+    /**
+     * Put back the $_SERVER keys putHeadersInServer() changed.
+     *
+     * @param array<string, mixed> $previous  What putHeadersInServer() returned.
+     */
+    private static function restoreServer(array $previous): void
+    {
+        foreach ($previous as $key => $value) {
+            if ($value === null) {
+                unset($_SERVER[$key]);
+            } else {
+                $_SERVER[$key] = $value;
+            }
         }
     }
 }
