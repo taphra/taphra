@@ -55,7 +55,7 @@ These guides cover Taphra 1.0 for PHP 8.2 and later, in the order you are likely
 24. [Testing](testing.md): in-process HTTP tests, a database in tests and faking AI providers.
 25. [Command line](cli.md): every `php taphra` command.
 26. [Deployment](deployment.md): php-fpm, FrankenPHP worker mode, `php taphra optimize`, workers and cron.
-27. [Upgrading](upgrading.md): the version policy, upgrade notes and moving from pre-release copies to 1.0.
+27. [Upgrading](upgrading.md): the version policy, upgrade notes ([1.0.0 to 1.0.1](upgrade/1.0.0-1.0.1.md), [1.0.1 to 1.0.2](upgrade/1.0.1-1.0.2.md)) and moving from pre-release copies to 1.0.
 
 ## Tutorials
 

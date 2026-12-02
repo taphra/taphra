@@ -150,7 +150,8 @@ use App\DataStores\UserDataStore;
 $alice = UserDataStore::create(['name' => 'Alice', 'email' => 'alice@example.com']);
 $post  = PostDataStore::create(['user_id' => $alice['id'], 'title' => 'Hello', 'status' => 'published', 'meta' => ['color' => 'blue']]);
 
-// insert() / save() take an array and return the new primary key.
+// insert() / save() take an array and return the new primary key. save() runs
+// the beforeSave() hooks (casts, Timestamps); insert() does not.
 $ds = new PostDataStore();
 $id = $ds->insert(['user_id' => $alice['id'], 'title' => 'Draft one']);
 $ds->save(['user_id' => $alice['id'], 'title' => 'Draft two']);
@@ -270,7 +271,7 @@ $posts->toJson();            // same as json_encode($posts): a JSON list of the 
 
 ## Casts
 
-`$casts` converts columns when rows are read and when a row is saved. Types: `bool`/`boolean`, `int`/`integer`, `float`/`double`, `string`, `array`/`json` (decoded to an array), `object` (decoded to an object), `datetime` (a `DateTime`).
+`$casts` converts columns when rows are read and when a row is saved with `save()` (the active record, an array passed to `save($data)`, or a `DataStoreRow`). `insert()`, `update()` and `upsert()` do not apply them (on an SQL connection a PHP array is still stored as JSON). Types: `bool`/`boolean`, `int`/`integer`, `float`/`double`, `string`, `array`/`json` (decoded to an array), `object` (decoded to an object), `datetime` (a `DateTime`).
 
 ```php
 use App\DataStores\PostDataStore;
@@ -284,7 +285,7 @@ var_dump($post['meta']['color']);   // string(4) "blue"
 
 ## Timestamps and soft deletes
 
-`Timestamps` sets `created_at` on insert and `updated_at` on every save (also `DataStoreRow::save()`). Rename the columns with `protected $createdAtColumn` / `$updatedAtColumn`, or store Unix times with `protected $timestampFormat = 'unix';`. Its `beforeSave()` then calls the parent class's `beforeSave()`, so casts (an `object` or `array` column stored as JSON) and your base class's hook still run.
+`Timestamps` sets `created_at` on insert and `updated_at` on every save: the active record, an array passed to `save($data)`, and `DataStoreRow::save()`. A new row gets both, also when its record was filled without `resetRecord()` first. `insert()` and `update()` run no hooks, so they do not set them. Rename the columns with `protected $createdAtColumn` / `$updatedAtColumn`, or store Unix times with `protected $timestampFormat = 'unix';`. Its `beforeSave()` then calls the parent class's `beforeSave()`, so casts (an `object` or `array` column stored as JSON) and your base class's hook still run.
 
 `SoftDeletes` makes `delete()` set `deleted_at`. Every read (`find()`, `findCount()`, `exists()`, the query builder's `get()`, `count()`, `sum()`, `paginate()`) leaves deleted rows out.
 
@@ -401,7 +402,7 @@ Override these public methods on a DataStore. Call the parent method in `beforeS
 |---|---|---|
 | `beforeFind(mixed &$conditions): bool` | before `find()` and `findCount()`, and once per query-builder query | `false` cancels the query |
 | `afterFind(mixed $conditions, mixed &$result): void` | after `find()`, on the raw rows | |
-| `beforeSave(mixed $data): bool` | before `save()` inserts or updates (the values are in `$this->activeRecord` when saving the active record) | `false` cancels the save |
+| `beforeSave(mixed $data): bool` | before `save()` inserts or updates. The values being saved are in `$this->activeRecord`, also for `save($data)` with an array, and what the hook changes there is saved | `false` cancels the save: nothing is written, `afterSave()` does not run, `save()` returns `false` and `create()` throws `Taphra\Db\DataStoreException` |
 | `afterSave(mixed $data, mixed $result): void` | after `save()` | |
 | `beforeDelete(mixed $criteria): bool` | before `delete()` | `false` cancels the delete |
 | `afterDelete(mixed $criteria, mixed $result): void` | after `delete()` | |

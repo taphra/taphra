@@ -326,11 +326,33 @@ abstract class DataStore {
 
   /**
    * When true, the next save() call will INSERT instead of UPDATE.
-   * Set internally by fill() + save() for new-record creation.
+   * Set by resetRecord() and by a read() that finds no row.
+   *
+   * While save() runs beforeSave(), it is true exactly when that save()
+   * inserts a row, also for a record without a key that was filled without
+   * resetRecord() (#24), so the Timestamps trait sets created_at on every
+   * insert. save() puts the flag back afterwards.
    *
    * @var bool
    */
   protected $insertWhenSave = false;
+
+  /**
+   * True while save() hands insert() a payload it has already filtered
+   * through $fillable / $guarded, so insert() does not filter it again and
+   * keep the columns beforeSave() added (Timestamps' created_at, #15).
+   *
+   * @var bool
+   */
+  private $payloadFiltered = false;
+
+  /**
+   * True when beforeSave() cancelled the last save() (#23), so create() can
+   * tell a cancelled insert from a failed one.
+   *
+   * @var bool
+   */
+  private $saveCancelled = false;
 
 	/**
 	 *
@@ -1090,12 +1112,22 @@ abstract class DataStore {
 
   /**
    * Insert a record. Returns the insert ID on success, or false on failure.
+   *
+   * An array passed here goes through $fillable / $guarded (save() passes
+   * one it has already filtered, see insertPayload()) and runs no hooks:
+   * use save() for casts and timestamps.
+   *
+   * @param  mixed $data  The row (or a list of rows); false inserts the active record.
+   * @param  array $links Related DataStore links for cascading writes.
+   * @return mixed        The new primary key (an array for a composite key), or false.
    */
   public function insert(mixed $data = false, array $links = array()): mixed {
 
     if ($data) {
       $usedActiveRecord = false;
-      $data = $this->applyMassAssignment($data);
+      if (!$this->payloadFiltered) {
+        $data = $this->applyMassAssignment($data);
+      }
     } else {
       $usedActiveRecord = true;
       $data = $this->activeRecord;
@@ -1233,13 +1265,25 @@ abstract class DataStore {
   }
 
   /**
-   * Save the record.
+   * Save the record: an UPDATE when every primary-key column has a value
+   * (and the DataStore is not flagged for an insert), an INSERT otherwise.
+   *
+   * $data is the active record (false), an array, a DataStoreRow, or a list
+   * of arrays (each saved in turn). An array goes through $fillable /
+   * $guarded, then through beforeSave() the same way as the active record:
+   * the hook sees it in $this->activeRecord, casts are serialised and the
+   * Timestamps trait sets its columns, and what the hooks leave there is
+   * written. The active record itself is left as it was.
+   *
+   * When beforeSave() returns false, nothing is written, afterSave() and the
+   * observers do not run, and save() returns false (#23).
    *
    * @param  array|bool  $data       Record data; false uses $this->activeRecord.
    * @param  bool        $skipHooks  True to skip beforeSave/afterSave hooks.
    * @param  array       $links      Related DataStore links for cascading writes.
-   * @return mixed
-   * @throws DataStoreException
+   * @return mixed                   The new key after an INSERT, the UPDATE's result, false when the
+   *                                 write failed or beforeSave() cancelled it, or a list of those for a list.
+   * @throws DataStoreException      When the data is empty, no field is fillable, or the table has no primary key.
    */
   public function save(mixed $data = false, bool $skipHooks = false, array $links = []): mixed {
 
@@ -1277,31 +1321,47 @@ abstract class DataStore {
     }
 
     $result = false;
+    $this->saveCancelled = false;
     if (!empty($savedData)) {
-      if ($skipHooks || $this->beforeSave($savedData)) {
+      // Only UPDATE when every primary-key column is present and non-null in
+      // the data. If any PK column is missing the record is new → INSERT.
+      $hasPk = !empty($this->primaryKey);
+      foreach ($this->primaryKey as $f => $keyDeets) {
+        if (!array_key_exists($f, $keySource) || $keySource[$f] === null || $keySource[$f] === '') {
+          $hasPk = false;
+          break;
+        }
+      }
+      // The hooks are told whether this save inserts (Timestamps sets created_at).
+      $insert = $this->insertWhenSave || !$hasPk;
+      if ($skipHooks) {
+        $proceed = true;
+      } elseif ($data && is_array($data)) {
+        // An explicit payload goes through beforeSave() like the active record,
+        // so casts are serialised and Timestamps sets its columns (#15).
+        $prepared = $this->beforeSavePayload($data, $savedData, $insert);
+        $proceed  = $prepared !== null;
+        if ($proceed) {
+          $data = $prepared;
+        }
+      } else {
+        $proceed = $this->beforeSaveActiveRecord($savedData, $insert);
+      }
+      if ($proceed) {
         //insert or update?
         if ($this->insertWhenSave) {
           //data rather than savedData because insert needs to know if we're using activeRecord or param
-          $result = $this->insert($data,$links);
+          $result = $this->insertPayload($data,$links);
           if ($result) {
             $this->insertWhenSave =  false;
           }
         } elseif (!empty($this->primaryKey)) {
-          // Only UPDATE when every primary-key column is present and non-null in
-          // the data. If any PK column is missing the record is new → INSERT.
-          $hasPk = true;
-          foreach ($this->primaryKey as $f => $keyDeets) {
-            if (!array_key_exists($f, $keySource) || $keySource[$f] === null || $keySource[$f] === '') {
-              $hasPk = false;
-              break;
-            }
-          }
           if ($hasPk) {
             $key = $this->_getKeyValue($keySource);
             //data rather than savedData because update needs to know if we're using activeRecord or param
             $result = $this->updateFiltered($key,$data,$links);
           } else {
-            $result = $this->insert($data,$links);
+            $result = $this->insertPayload($data,$links);
           }
         } else {
           throw new DataStoreException("Primary Key not defined for $this->objectName... Save aborted.");
@@ -1312,8 +1372,83 @@ abstract class DataStore {
         }
         return $result;
       }
+      // beforeSave() returned false: the save is cancelled, nothing was written.
+      $this->saveCancelled = true;
+      return false;
     } else {
       throw new DataStoreException("data is empty. aborting save");
+    }
+  }
+
+  /**
+   * Run beforeSave() on the array passed to save($data), the way it runs on
+   * the active record (#15).
+   *
+   * The hooks work on $this->activeRecord: DataStore::beforeSave() serialises
+   * the cast columns there, and the Timestamps trait sets updated_at (and
+   * created_at when $this->insertWhenSave is true). So the payload is put in
+   * the active record for the call, with insertWhenSave saying whether save()
+   * will insert it, and taken back afterwards. The active record and the
+   * insertWhenSave flag are then restored to what they were.
+   *
+   * @param  array $payload   The array passed to save(), after $fillable / $guarded.
+   * @param  mixed $savedData What beforeSave() receives as $data.
+   * @param  bool  $insert    True when save() will INSERT the payload.
+   * @return array|null       The payload as the hooks left it, or null when a hook returned false.
+   */
+  private function beforeSavePayload(array $payload, mixed $savedData, bool $insert): ?array {
+    $record     = $this->activeRecord;
+    $insertFlag = $this->insertWhenSave;
+    $this->activeRecord   = $payload;
+    $this->insertWhenSave = $insert;
+    try {
+      if (!$this->beforeSave($savedData)) {
+        return null;
+      }
+      return $this->activeRecord;
+    } finally {
+      $this->activeRecord   = $record;
+      $this->insertWhenSave = $insertFlag;
+    }
+  }
+
+  /**
+   * Run beforeSave() on the active record, with $this->insertWhenSave true
+   * exactly when save() will insert it (#24): a new record filled without
+   * resetRecord() is inserted too, and the Timestamps trait reads the flag
+   * to set created_at. The flag is put back afterwards, so the rest of
+   * save() decides between INSERT and UPDATE as before.
+   *
+   * @param  mixed $savedData What beforeSave() receives as $data.
+   * @param  bool  $insert    True when save() will INSERT the record.
+   * @return bool             What beforeSave() returns: false cancels the save.
+   */
+  private function beforeSaveActiveRecord(mixed $savedData, bool $insert): bool {
+    $insertFlag = $this->insertWhenSave;
+    $this->insertWhenSave = $insert;
+    try {
+      return $this->beforeSave($savedData);
+    } finally {
+      $this->insertWhenSave = $insertFlag;
+    }
+  }
+
+  /**
+   * insert() for save(): $data is the active record (false) or a payload
+   * save() has already filtered through $fillable / $guarded, which insert()
+   * then does not filter again, so the columns beforeSave() added are kept.
+   * A subclass's insert() still runs.
+   *
+   * @param  mixed $data  The payload, or false for the active record.
+   * @param  array $links Related DataStore links for cascading writes.
+   * @return mixed        What insert() returns: the new key, or false.
+   */
+  private function insertPayload(mixed $data, array $links): mixed {
+    $this->payloadFiltered = true;
+    try {
+      return $this->insert($data, $links);
+    } finally {
+      $this->payloadFiltered = false;
     }
   }
 
@@ -2801,7 +2936,8 @@ abstract class DataStore {
    *
    * @param  array $data  Column → value map.  Respects $fillable / $guarded.
    * @return DataStoreRow  The freshly-inserted row including any DB-generated values.
-   * @throws DataStoreException  When the insert fails or no PK can be resolved.
+   * @throws DataStoreException  When the insert fails, or beforeSave() returns false and
+   *                             cancels it (#23): no row was written, so none is returned.
    */
   public static function create(array $data): DataStoreRow
   {
@@ -2810,8 +2946,11 @@ abstract class DataStore {
     $ds->fill($data);
     $id = $ds->save();
 
+    if ($id === false && $ds->saveCancelled) {
+      throw new DataStoreException(static::class . '::create(): beforeSave() cancelled the insert, so no row was written.');
+    }
     if ($id === false) {
-      throw new DataStoreException(static::class . '::create() — INSERT failed.');
+      throw new DataStoreException(static::class . '::create(): INSERT failed.');
     }
 
     // Build PK criteria from the values resolved in insert()

@@ -20,6 +20,9 @@ Taphra (https://github.com/taphra/taphra)
  *
  * - Every top-level string variable is HTML-escaped once before the template
  *   runs, so `<?= $title ?>` is safe. A SafeString passes through raw.
+ * - A view variable passed on to an element (`$this->element('card',
+ *   ['name' => $name])`) is already escaped and is not escaped again, also
+ *   when that element passes it to another one.
  * - Strings inside arrays and objects (`$post['title']`, `$row->name`) are
  *   NOT escaped implicitly: echo them with `e()`.
  * - `e()`, `SafeString::escape()` and the HtmlHelper/HtmlElement builders
@@ -165,6 +168,10 @@ class View extends TaphraObject {
    *
    * Variables in $params are extracted into the template scope with XSS
    * escaping applied to scalar strings (SafeString values pass through raw).
+   * A string is escaped once: in a render started from inside a template (an
+   * element), a string the enclosing render already escaped, such as a view
+   * variable handed on to the element, is kept as it is (see
+   * escapeTemplateString()).
    *
    * @param  string $viewFile    Absolute path to the template file.
    * @param  array  $params      Key/value pairs available as local variables.
@@ -190,7 +197,7 @@ class View extends TaphraObject {
         // XSS protection: escape top-level strings once; SafeString objects and
         // non-strings pass through raw (see the class docblock).
         if (is_string($v)) {
-          $$k = self::escapeAndRemember($v);
+          $$k = self::escapeTemplateString($v);
         } else {
           $$k = $v;
         }
@@ -269,6 +276,29 @@ class View extends TaphraObject {
     }
     $name = str_replace(' ', '', ucwords(str_replace(array('_', '-'), ' ', $name)));
     return lcfirst($name);
+  }
+
+  /**
+   * The value of a top-level string variable inside a template: $value
+   * HTML-escaped once.
+   *
+   * In a render started from inside a template (an element, at depth > 0),
+   * a string that this page's render already escaped is returned as it is:
+   * it is a view variable handed on to the element, and escaping it again
+   * would print entities such as `&amp;amp;` (#5). Such a string is the
+   * output of htmlspecialchars(), so it holds no raw `<`, `>`, quotes or
+   * stray `&`, and printing it as is can never inject markup. Any other
+   * string, and every string of a top-level render (a controller's values),
+   * is escaped.
+   *
+   * @param  string $value The variable's value as passed to render().
+   * @return string        The value, safe to print in HTML text or a quoted attribute.
+   */
+  private static function escapeTemplateString(string $value): string {
+    if (self::$renderDepth > 0 && self::isAutoEscaped($value)) {
+      return $value;
+    }
+    return self::escapeAndRemember($value);
   }
 
   /**

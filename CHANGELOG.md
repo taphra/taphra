@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-02
+
+A bug-fix release; see the [upgrade note](docs/upgrade/1.0.1-1.0.2.md) for the fixes a user may notice, among them one escaping workaround that must be removed.
+
+### Fixed
+
+- A view variable passed to an element is escaped once: the element used to escape the already escaped string again, so `O'Brien & Co` showed as `O&#039;Brien &amp; Co`. Every other string an element receives is still escaped. (#5)
+- An UPDATE given a list of rows (one run per row) binds the WHERE values on every run on PostgreSQL, SQLite, MySQL and SQL Server. Only the SET values were bound, so a bound condition failed with a parameter count error (PostgreSQL) or matched no row (SQLite). (#16)
+- `DataStore::save($data)` with an array serialises the casts and sets the `Timestamps` columns, as saving the active record does: the array goes through `beforeSave()`, where the hooks see it in `$this->activeRecord`, and the loaded active record is no longer changed by it. (#15)
+- The framework's own tests can start from an empty schedule: `Schedule::reset()`, marked `@internal`, forgets the process-wide schedule that `Schedule::command()` and `Schedule::call()` add to. It is not part of the public API in 1.0. (#22)
+- The routing guide and the docblock of `Router::getRoutes()` say what it returns: each pattern is the regular expression the router matches, with escaped slashes and expanded named parameters (`\/p\/([^\/]+)\/connectors`), and `str_replace('\/', '/', $pattern)` gives the form `route:list` prints. The return value is unchanged. (#21)
+- The four starters set `config.platform.php` to `8.2.0` in `composer.json`, so `composer create-project` on PHP 8.4 writes a lock file that installs on PHP 8.2 and 8.3 too; it used to lock `symfony/process` and `symfony/string` 8.x, which need PHP 8.4. See [Deployment](docs/deployment.md#install-the-code) to raise it. (#10)
+- A `beforeSave()` hook that returns `false` cancels the save without an error, as the docs say: `save()` returns `false` (it threw `TypeError: Return value must be of type mixed, none returned`), and `create()` throws `Taphra\Db\DataStoreException` instead of returning a row that was never written. (#23)
+- `fill()` then `save()` on a new DataStore that uses `Timestamps` sets `created_at` as well as `updated_at`, also without `resetRecord()` first: the hook was told it was an insert only after `resetRecord()` or a `read()` that found nothing. (#24)
+
 ### Changed
 
 - The four starters also ship a one-line `CLAUDE.md` that loads their `AGENTS.md`, for coding agents that read only a file of that name. The guide itself is unchanged and still lives in `AGENTS.md`.
@@ -126,6 +141,7 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/taphra/taphra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/taphra/taphra/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/taphra/taphra/releases/tag/v1.0.0

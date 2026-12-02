@@ -1,0 +1,1 @@
+view=<?= $name ?>|<?php $this->element('escape-once/name', ['name' => $name]) ?>|returned=<?= $this->element('escape-once/name', ['name' => $name], null, true) ?>
