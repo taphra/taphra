@@ -74,7 +74,7 @@ With a PSR-15 pipeline in `index.php` ([Routing](routing.md#a-middleware-pipelin
 
 ### The raw body
 
-`Request::rawBody()` returns the body as the client sent it, byte for byte: what a webhook's signature is computed over, an XML document, a JSON text before decoding. On the PSR-15 entry it is the body of the PSR-7 request being dispatched, so an in-process test can send it ([Testing](testing.md#raw-bodies-webhooks-and-xml)); on the default entry it is `php://input`.
+`Request::rawBody()` returns the body as the client sent it, byte for byte: what a webhook's signature is computed over, an XML document, a JSON text before decoding. On the PSR-15 entry it is the body of the PSR-7 request being dispatched, in route middleware (a signature check, say) as in the action, so an in-process test can send it ([Testing](testing.md#raw-bodies-webhooks-and-xml)); on the default entry it is `php://input`.
 
 ```php
 // in a RestController action receiving a signed webhook

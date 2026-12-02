@@ -197,7 +197,7 @@ The routes are `POST /notes: note/store` and `GET /notes: note/index`. A control
 
 ## Raw bodies: webhooks and XML
 
-`postRaw($path, $body, $contentType, $headers = [])` sends a body exactly as given, with its `Content-Type`: a signed webhook payload, XML, a JSON list, malformed JSON. `sendRaw($method, $path, $body, $contentType, $headers = [])` does the same for any method. The body travels through the pipeline as on a server: middleware such as `JsonBodyMiddleware` parses it when the pipeline has it, a JSON object or list also fills `$_POST`, and a form-urlencoded body fills `$_POST` as PHP does. The action reads the bytes with `Request::rawBody()` ([Requests](requests.md#the-raw-body)), since `php://input` is empty in tests.
+`postRaw($path, $body, $contentType, $headers = [])` sends a body exactly as given, with its `Content-Type`: a signed webhook payload, XML, a JSON list, malformed JSON. `sendRaw($method, $path, $body, $contentType, $headers = [])` does the same for any method. The body travels through the pipeline as on a server: middleware such as `JsonBodyMiddleware` parses it when the pipeline has it, a JSON object or list also fills `$_POST`, and a form-urlencoded body fills `$_POST` as PHP does. The action and every middleware of the test's pipeline, route middleware included, read the bytes with `Request::rawBody()` ([Requests](requests.md#the-raw-body)), since `php://input` is empty in tests.
 
 ```php
 <?php

@@ -442,9 +442,10 @@ class Request
     /**
      * The raw body of the request being handled, byte for byte: what a
      * webhook signature is computed over, an XML document, a JSON text as
-     * sent. On the PSR-15 entry (and in HttpTestCase, where php://input is
-     * empty) it is the body of the PSR-7 request being dispatched; on the
-     * default entry, or when that body is empty, php://input.
+     * sent. On the PSR-15 entry it is the body of the PSR-7 request being
+     * dispatched, in route middleware and in the action, and in HttpTestCase
+     * (where php://input is empty) in every middleware of its pipeline; on the
+     * default entry, outside a request, or when that body is empty, php://input.
      *
      *   $payload = Request::rawBody();
      *   $valid   = hash_equals(hash_hmac('sha256', $payload, $secret), Request::server('HTTP_X_SIGNATURE', ''));

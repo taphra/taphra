@@ -333,7 +333,12 @@ abstract class HttpTestCase extends TestCase
             }
 
             // ── Dispatch ──────────────────────────────────────────────────────
-            $response = $this->buildPipeline()->handle($request);
+            // The request is current for the whole pipeline, so middleware
+            // can read its body with Request::rawBody() (php://input is empty here).
+            $response = \Taphra\Http\ControllerDispatchMiddleware::withCurrentRequest(
+                $request,
+                fn () => $this->buildPipeline()->handle($request)
+            );
 
             return new TestResponse($response);
         } finally {

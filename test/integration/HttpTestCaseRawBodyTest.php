@@ -30,6 +30,23 @@ class RawBodyProbeController extends \Taphra\RestController
     }
 }
 
+/** Route middleware that checks an HMAC signature of the raw body, as a webhook guard does. */
+class RawBodySignatureMiddleware implements \Psr\Http\Server\MiddlewareInterface
+{
+    /** @var list<string> the bodies it read, in order */
+    public static array $seen = [];
+
+    public function process(\Psr\Http\Message\ServerRequestInterface $request, \Psr\Http\Server\RequestHandlerInterface $handler): \Psr\Http\Message\ResponseInterface
+    {
+        $body = Request::rawBody();
+        self::$seen[] = $body;
+        if (!hash_equals(hash_hmac('sha256', $body, RawBodyProbeController::SECRET), $request->getHeaderLine('X-Signature'))) {
+            return new \Nyholm\Psr7\Response(401, [], 'bad signature');
+        }
+        return $handler->handle($request);
+    }
+}
+
 /**
  * HttpTestCase sends a raw body with its Content-Type (#20): postRaw() and
  * sendRaw() put the bytes in the PSR-7 request, the pipeline handles them as
@@ -44,6 +61,7 @@ class HttpTestCaseRawBodyTest extends HttpTestCase
         $router->addRoute('POST', '/raw-probe', 'rawbodyprobe/inspect');
         $router->addRoute('PUT', '/raw-probe', 'rawbodyprobe/inspect');
         $router->addRoute('POST', '/raw-hook', 'rawbodyprobe/hook');
+        $router->addRoute('POST', '/raw-signed', 'rawbodyprobe/inspect', '', [RawBodySignatureMiddleware::class]);
     }
 
     public function testAJsonListReachesTheAction(): void
@@ -101,6 +119,42 @@ class HttpTestCaseRawBodyTest extends HttpTestCase
         });
         $this->postRaw('/raw-probe', 'plain text', 'text/plain')->assertOk()->assertJsonPath('body', 'plain text');
         $this->assertSame(['plain text', 'text/plain'], $seen);
+    }
+
+    public function testRouteMiddlewareReadsTheRawBody(): void
+    {
+        RawBodySignatureMiddleware::$seen = [];
+        $sign = fn (string $body): array => ['X-Signature' => hash_hmac('sha256', $body, RawBodyProbeController::SECRET)];
+
+        $this->postRaw('/raw-signed', 'first payload', 'text/plain', $sign('first payload'))
+            ->assertOk()->assertJsonPath('body', 'first payload');
+        // A second request: its own body, not the first one's.
+        $this->postRaw('/raw-signed', '{"n":2}', 'application/json', $sign('{"n":2}'))
+            ->assertOk()->assertJsonPath('body', '{"n":2}');
+        // An empty body is signed as the empty string.
+        $this->postRaw('/raw-signed', '', 'text/plain', $sign(''))->assertOk()->assertJsonPath('body', '');
+        // A signature of another body is refused before the action.
+        $this->postRaw('/raw-signed', 'tampered', 'text/plain', $sign('first payload'))
+            ->assertUnauthorized()->assertBodyEquals('bad signature');
+
+        $this->assertSame(['first payload', '{"n":2}', '', 'tampered'], RawBodySignatureMiddleware::$seen);
+        $this->assertSame('', Request::rawBody(), 'no request is current after the requests');
+    }
+
+    public function testPipelineMiddlewareReadsTheRawBody(): void
+    {
+        $seen = [];
+        $this->withMiddleware(new class ($seen) implements \Psr\Http\Server\MiddlewareInterface {
+            public function __construct(private array &$seen) {}
+            public function process(\Psr\Http\Message\ServerRequestInterface $request, \Psr\Http\Server\RequestHandlerInterface $handler): \Psr\Http\Message\ResponseInterface
+            {
+                $this->seen[] = Request::rawBody();
+                return $handler->handle($request);
+            }
+        });
+        $this->postRaw('/raw-probe', 'signed payload', 'text/plain')->assertOk()->assertJsonPath('body', 'signed payload');
+        $this->postRaw('/raw-probe', 'second payload', 'text/plain')->assertOk()->assertJsonPath('body', 'second payload');
+        $this->assertSame(['signed payload', 'second payload'], $seen);
     }
 
     public function testOutsideARequestTheBodyIsPhpInput(): void

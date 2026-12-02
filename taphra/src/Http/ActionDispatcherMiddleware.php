@@ -94,6 +94,28 @@ class ActionDispatcherMiddleware implements MiddlewareInterface
 
         $factory = new Psr17Factory();
 
+        // From here on (route middleware and the action) this is the request
+        // being handled: Request::rawBody() and McpController read it.
+        return ControllerDispatchMiddleware::withCurrentRequest(
+            $request,
+            fn (): ResponseInterface => $this->runRoute($request, $handler, $router, $controller, $action, $actionArgs, $factory)
+        );
+    }
+
+    /**
+     * Run the route's middleware, then the action, and return the response.
+     *
+     * @param array<int|string, mixed> $actionArgs  The arguments captured from the URL.
+     */
+    private function runRoute(
+        ServerRequestInterface $request,
+        RequestHandlerInterface $handler,
+        Router $router,
+        string $controller,
+        string $action,
+        array $actionArgs,
+        Psr17Factory $factory
+    ): ResponseInterface {
         FrontController::$skipAutoDispatch = true;
         try {
             $fc = new FrontController();

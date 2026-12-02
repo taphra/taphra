@@ -35,11 +35,13 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
     private static ?ServerRequestInterface $current = null;
 
     /**
-     * The PSR-7 request whose action is running on the PSR-15 entry
-     * (ActionDispatcherMiddleware, which HttpTestCase uses), or null on the
-     * standard entry (new FrontController()) and outside an action. Lets code
-     * that reads the request from the superglobals and php://input (such as
-     * McpController) read the headers and body of the request being handled.
+     * The PSR-7 request being handled on the PSR-15 entry, or null on the
+     * standard entry (new FrontController()) and outside a request. It is
+     * set from ActionDispatcherMiddleware on, so the route middleware and
+     * the action see it, and by HttpTestCase for its whole pipeline. Lets
+     * code that reads the request from the superglobals and php://input
+     * (such as McpController and Request::rawBody()) read the headers and
+     * body of the request being handled.
      *
      * @internal
      * @return ServerRequestInterface|null
@@ -47,6 +49,27 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
     public static function currentRequest(): ?ServerRequestInterface
     {
         return self::$current;
+    }
+
+    /**
+     * Run $handle with $request as currentRequest(), then put back the one
+     * that was current before, also when $handle throws.
+     *
+     * @internal Used by ActionDispatcherMiddleware and HttpTestCase.
+     *
+     * @param  ServerRequestInterface $request  The request being handled.
+     * @param  callable(): ResponseInterface $handle  Handles it.
+     * @return ResponseInterface  What $handle returned.
+     */
+    public static function withCurrentRequest(ServerRequestInterface $request, callable $handle): ResponseInterface
+    {
+        $previous      = self::$current;
+        self::$current = $request;
+        try {
+            return $handle();
+        } finally {
+            self::$current = $previous;
+        }
     }
 
     /**
