@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-02
+
 A bug-fix release; see the [upgrade note](docs/upgrade/1.0.1-1.0.2.md) for the fixes a user may notice, among them one escaping workaround that must be removed.
 
 ### Fixed
@@ -139,6 +141,7 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/taphra/taphra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/taphra/taphra/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/taphra/taphra/releases/tag/v1.0.0
