@@ -341,6 +341,14 @@ abstract class DataStore {
    */
   private $payloadFiltered = false;
 
+  /**
+   * True when beforeSave() cancelled the last save() (#23), so create() can
+   * tell a cancelled insert from a failed one.
+   *
+   * @var bool
+   */
+  private $saveCancelled = false;
+
 	/**
 	 *
 	 * @var mixed
@@ -1262,10 +1270,14 @@ abstract class DataStore {
    * Timestamps trait sets its columns, and what the hooks leave there is
    * written. The active record itself is left as it was.
    *
+   * When beforeSave() returns false, nothing is written, afterSave() and the
+   * observers do not run, and save() returns false (#23).
+   *
    * @param  array|bool  $data       Record data; false uses $this->activeRecord.
    * @param  bool        $skipHooks  True to skip beforeSave/afterSave hooks.
    * @param  array       $links      Related DataStore links for cascading writes.
-   * @return mixed                   The new key after an INSERT, the UPDATE's result, or a list of those for a list.
+   * @return mixed                   The new key after an INSERT, the UPDATE's result, false when the
+   *                                 write failed or beforeSave() cancelled it, or a list of those for a list.
    * @throws DataStoreException      When the data is empty, no field is fillable, or the table has no primary key.
    */
   public function save(mixed $data = false, bool $skipHooks = false, array $links = []): mixed {
@@ -1304,6 +1316,7 @@ abstract class DataStore {
     }
 
     $result = false;
+    $this->saveCancelled = false;
     if (!empty($savedData)) {
       // Only UPDATE when every primary-key column is present and non-null in
       // the data. If any PK column is missing the record is new → INSERT.
@@ -1352,6 +1365,9 @@ abstract class DataStore {
         }
         return $result;
       }
+      // beforeSave() returned false: the save is cancelled, nothing was written.
+      $this->saveCancelled = true;
+      return false;
     } else {
       throw new DataStoreException("data is empty. aborting save");
     }
@@ -2892,7 +2908,8 @@ abstract class DataStore {
    *
    * @param  array $data  Column → value map.  Respects $fillable / $guarded.
    * @return DataStoreRow  The freshly-inserted row including any DB-generated values.
-   * @throws DataStoreException  When the insert fails or no PK can be resolved.
+   * @throws DataStoreException  When the insert fails, or beforeSave() returns false and
+   *                             cancels it (#23): no row was written, so none is returned.
    */
   public static function create(array $data): DataStoreRow
   {
@@ -2901,8 +2918,11 @@ abstract class DataStore {
     $ds->fill($data);
     $id = $ds->save();
 
+    if ($id === false && $ds->saveCancelled) {
+      throw new DataStoreException(static::class . '::create(): beforeSave() cancelled the insert, so no row was written.');
+    }
     if ($id === false) {
-      throw new DataStoreException(static::class . '::create() — INSERT failed.');
+      throw new DataStoreException(static::class . '::create(): INSERT failed.');
     }
 
     // Build PK criteria from the values resolved in insert()

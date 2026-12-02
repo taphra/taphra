@@ -234,11 +234,13 @@ class DataStoreRow implements \ArrayAccess, \IteratorAggregate, \JsonSerializabl
     /**
      * Persist only the columns that changed since this row was hydrated.
      *
-     * Fires the origin DataStore's update() path, which includes beforeSave /
-     * afterSave hooks (e.g. Timestamps trait sets updated_at automatically).
+     * Writes through the origin DataStore's save(), which runs the
+     * beforeSave / afterSave hooks (e.g. Timestamps trait sets updated_at
+     * automatically).
      *
-     * Returns true if nothing is dirty (no-op), the affected row count on
-     * success, or false on failure.
+     * Returns true if nothing is dirty (no-op), what DataStore::save() returns
+     * for the UPDATE on success (true on an SQL connection), or false when the
+     * write failed or beforeSave() cancelled it (#23).
      *
      *   $user = UserDataStore::findById(1);
      *   $user->name = 'Bob';
@@ -288,10 +290,7 @@ class DataStoreRow implements \ArrayAccess, \IteratorAggregate, \JsonSerializabl
             $record[$f] = $this->original[$f] ?? $this->data[$f] ?? ($this->originPrimaryKey[$f]['value'] ?? null);
         }
         $ds->forceFill($record);
-        $result = $ds->save();
-        if ($result === null) {
-            $result = false; // beforeSave() vetoed the write
-        }
+        $result = $ds->save();   // false when the write failed or beforeSave() cancelled it
 
         if ($result !== false) {
             // Pick up columns the hooks set (e.g. updated_at).

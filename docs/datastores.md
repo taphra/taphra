@@ -402,7 +402,7 @@ Override these public methods on a DataStore. Call the parent method in `beforeS
 |---|---|---|
 | `beforeFind(mixed &$conditions): bool` | before `find()` and `findCount()`, and once per query-builder query | `false` cancels the query |
 | `afterFind(mixed $conditions, mixed &$result): void` | after `find()`, on the raw rows | |
-| `beforeSave(mixed $data): bool` | before `save()` inserts or updates. The values being saved are in `$this->activeRecord`, also for `save($data)` with an array, and what the hook changes there is saved | `false` cancels the save |
+| `beforeSave(mixed $data): bool` | before `save()` inserts or updates. The values being saved are in `$this->activeRecord`, also for `save($data)` with an array, and what the hook changes there is saved | `false` cancels the save: nothing is written, `afterSave()` does not run, `save()` returns `false` and `create()` throws `Taphra\Db\DataStoreException` |
 | `afterSave(mixed $data, mixed $result): void` | after `save()` | |
 | `beforeDelete(mixed $criteria): bool` | before `delete()` | `false` cancels the delete |
 | `afterDelete(mixed $criteria, mixed $result): void` | after `delete()` | |

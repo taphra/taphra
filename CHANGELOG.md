@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The framework's own tests can start from an empty schedule: `Schedule::reset()`, marked `@internal`, forgets the process-wide schedule that `Schedule::command()` and `Schedule::call()` add to. It is not part of the public API in 1.0. (#22)
 - The routing guide and the docblock of `Router::getRoutes()` say what it returns: each pattern is the regular expression the router matches, with escaped slashes and expanded named parameters (`\/p\/([^\/]+)\/connectors`), and `str_replace('\/', '/', $pattern)` gives the form `route:list` prints. The return value is unchanged. (#21)
 - The four starters set `config.platform.php` to `8.2.0` in `composer.json`, so `composer create-project` on PHP 8.4 writes a lock file that installs on PHP 8.2 and 8.3 too; it used to lock `symfony/process` and `symfony/string` 8.x, which need PHP 8.4. See [Deployment](docs/deployment.md#install-the-code) to raise it. (#10)
+- A `beforeSave()` hook that returns `false` cancels the save without an error, as the docs say: `save()` returns `false` (it threw `TypeError: Return value must be of type mixed, none returned`), and `create()` throws `Taphra\Db\DataStoreException` instead of returning a row that was never written. (#23)
 
 ### Changed
 
