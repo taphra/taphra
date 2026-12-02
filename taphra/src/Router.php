@@ -517,8 +517,10 @@ class Router extends TaphraObject
      * The stored form of a package route target: the controller segment
      * becomes a full class name ('post/show' in Acme\Blog\Controllers is
      * 'Acme\Blog\Controllers\PostController/show'); a segment that is
-     * already a class name (it has a backslash) is kept, without a leading
-     * backslash. The action, arguments and query string are kept as given.
+     * already a class name (it has a backslash, a leading one for a global
+     * class) is kept, with a leading backslash only for a global class, which
+     * FrontController then takes as a class name too. The action, arguments
+     * and query string are kept as given.
      *
      * @param  mixed  $target     The target as the package wrote it.
      * @param  string $namespace  The package's controller namespace.
@@ -533,7 +535,8 @@ class Router extends TaphraObject
         $parts      = explode('?', $target, 2);
         $segments   = explode('/', ltrim($parts[0], '/'), 2);
         $controller = ltrim($segments[0], '\\');
-        if (str_contains($controller, '\\')) {
+        if (str_contains($segments[0], '\\')) {
+            // A full class name; a leading backslash names a global class.
             $class = $controller;
         } elseif (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $controller) === 1) {
             $class = $namespace . '\\' . ucfirst($controller) . 'Controller';
@@ -546,7 +549,7 @@ class Router extends TaphraObject
                 . "or a full class name; a placeholder such as %1 cannot choose a package's controller."
             );
         }
-        $stored = $class . (isset($segments[1]) ? '/' . $segments[1] : '');
+        $stored = (str_contains($class, '\\') ? $class : '\\' . $class) . (isset($segments[1]) ? '/' . $segments[1] : '');
         return isset($parts[1]) ? $stored . '?' . $parts[1] : $stored;
     }
 
@@ -642,7 +645,7 @@ class Router extends TaphraObject
      */
     public function routeBinding(string $controller, string $action): array
     {
-        $ctrl  = strtolower($controller);
+        $ctrl  = self::bindingController($controller);
         $exact = $this->bindingFor($ctrl . '/' . strtolower($action));
         $any   = $this->bindingFor($ctrl . '/*');
         $all   = $this->bindingFor('*/*');
@@ -722,7 +725,28 @@ class Router extends TaphraObject
         if (str_contains($ctrl, '%')) {
             return '*/*';
         }
-        return strtolower($ctrl) . '/' . (str_contains($act, '%') ? '*' : strtolower($act));
+        return self::bindingController($ctrl) . '/' . (str_contains($act, '%') ? '*' : strtolower($act));
+    }
+
+    /**
+     * A controller as the bindings name it, in lower case. An app controller
+     * written by its full class name (APP_NAMESPACE\Controllers\PostController,
+     * or a global \PostController) is its short name, 'post', the name the
+     * /controller/action convention uses: so the methods and middleware of a
+     * route that names the class in full also guard the convention URL into
+     * that action. Other names (a package's class, 'post') are kept.
+     *
+     * @param  string $controller  The controller of a route target or a request.
+     * @return string
+     */
+    private static function bindingController(string $controller): string
+    {
+        $ctrl = strtolower($controller);
+        if (!str_contains($ctrl, '\\')) {
+            return $ctrl;
+        }
+        $short = FrontController::appControllerName(ltrim($ctrl, '\\'));
+        return $short !== null ? strtolower($short) : ltrim($ctrl, '\\');
     }
 
     /**
@@ -920,7 +944,9 @@ class Router extends TaphraObject
 
         $translated     = '';
         $matchedSection = '';
-        $packageSection = $httpMethod === 'HEAD' && !isset($this->compiledPackage['HEAD']) ? 'GET' : $httpMethod;
+        // A HEAD request tries the packages' HEAD routes, then their GET
+        // routes: one package's HEAD route must not hide another's GET route.
+        $packageSections = $httpMethod === 'HEAD' ? ['HEAD', 'GET', 'ALL'] : [$httpMethod, 'ALL'];
         // The app's home page (app.default_controller) is the app's too: a
         // package route for "/" is used only when the app sets none.
         $packagesApply  = $this->compiledPackage !== []
@@ -933,7 +959,7 @@ class Router extends TaphraObject
         } elseif ($packagesApply) {
             // No app route matched: the routes packages added come next.
             $packageCandidates = [];
-            foreach ([$packageSection, 'ALL'] as $candidateSection) {
+            foreach ($packageSections as $candidateSection) {
                 if (isset($this->compiledPackage[$candidateSection])) {
                     $packageCandidates[] = [$candidateSection, $this->compiledPackage[$candidateSection]];
                 }
@@ -957,7 +983,7 @@ class Router extends TaphraObject
                 }
             }
             foreach ($packagesApply ? $this->compiledPackage : [] as $method => $compiled) {
-                if ($method !== 'ALL' && $method !== $packageSection
+                if (!in_array($method, $packageSections, true)
                     && !in_array($method, $this->lastResolution['allowed'], true) && self::matchesCompiled($compiled, $rawUrl)) {
                     $this->lastResolution['allowed'][] = $method;
                 }

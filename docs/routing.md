@@ -29,7 +29,7 @@ When no declared route matches, the path itself names the action:
 
 The first segment, with its first letter upper-cased, plus `Controller` gives the class in `App\Controllers`. For a multi-word controller use the class's own casing in URLs and route targets (`blogPost/index` for `BlogPostController`): class files are found by exact name.
 
-A declared route can also name a controller by its full class name, such as a package's controller (see [Routes from a package](#routes-from-a-package)). The convention never does: a request path cannot hold a backslash.
+A declared route can also name a controller by its full class name, such as a package's controller (see [Routes from a package](#routes-from-a-package)). The convention never does: a request path cannot hold a backslash. A route that names one of your own controllers in full (`App\Controllers\PostController/destroy`) binds the action as the short form (`post/destroy`) does, so its method and middleware also guard the convention URL (below).
 
 Only public methods that your own controller classes declare are actions. The helpers and hooks of the base classes are not reachable from a URL, even when a subclass overrides them: `/post/redirect`, `/post/csrf`, `/post/sse`, `/post/json` and `/post/beforeAction` all answer 404, and so does `/appError/onError` on an error controller (a subclass of `Taphra\ErrorController`). Static methods, methods whose name starts with `_`, and methods carrying an MCP attribute (`#[McpTool]` and the others, see [MCP server](mcp.md)) are not actions either.
 

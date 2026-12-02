@@ -468,8 +468,12 @@ class FrontController extends TaphraObject
         // is a full class name.
         if (str_contains($module, '\\') && !class_exists($className)
             && !($ns !== '' && class_exists($controllerName . 'Controller'))) {
-            $className      = self::controllerClass($module);
-            $controllerName = $className;
+            $className = self::controllerClass($module);
+            // An app controller named in full is named as the convention
+            // names it (its views, cache rules); another class by its full name.
+            $short          = self::appControllerName($className);
+            $controllerName = $short ?? $className;
+            $module         = $short ?? $className;
         } elseif (strpos($controllerName, '.') === false) {
             if (!class_exists($className)) {
                 // Fallback: try the bare global-namespace class name for backward
@@ -611,6 +615,34 @@ class FrontController extends TaphraObject
 
         $this->log("action $module:$action - finish.");
         return true;
+    }
+
+    /**
+     * The short name of an app controller class, as the /controller/action
+     * convention names it: 'Post' for APP_NAMESPACE\Controllers\PostController
+     * ('Admin\User' for one in a sub-namespace) and for a global
+     * PostController in an app without APP_NAMESPACE or found by the bare
+     * class fallback; null for any other class (a package's).
+     *
+     * @internal Router uses it for route bindings.
+     *
+     * @param  string $class  A class name, without a leading backslash.
+     * @return string|null
+     */
+    public static function appControllerName(string $class): ?string
+    {
+        if (strlen($class) <= 10 || strcasecmp(substr($class, -10), 'Controller') !== 0) {
+            return null;
+        }
+        $base = substr($class, 0, -10);
+        $ns   = defined('APP_NAMESPACE') ? trim((string) APP_NAMESPACE, '\\') : '';
+        if ($ns !== '') {
+            $prefix = $ns . '\\Controllers\\';
+            if (strlen($base) > strlen($prefix) && strcasecmp(substr($base, 0, strlen($prefix)), $prefix) === 0) {
+                return substr($base, strlen($prefix));
+            }
+        }
+        return str_contains($base, '\\') ? null : $base;
     }
 
     /**

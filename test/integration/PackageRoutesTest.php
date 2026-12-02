@@ -17,6 +17,12 @@ class PackageRoutesAppController extends \Taphra\Controller
     public function index(): string { return 'app route'; }
 }
 
+/** A global app controller that a package route names in full, with middleware. */
+class PackageRoutesGuardedController extends \Taphra\Controller
+{
+    public function secret(): string { return 'guarded secret'; }
+}
+
 /** Route middleware that answers 401 itself. */
 class PackageRoutesDenyMiddleware implements MiddlewareInterface
 {
@@ -74,6 +80,8 @@ class PackageRoutesTest extends HttpTestCase
         $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-blog-admin/stats' => 'admin/stats'], [PackageRoutesDenyMiddleware::class]);
         // A second package with the same route: the first one registered wins.
         $router->addPackageRoutes('Other\\Package\\Controllers', ['GET /pr-first' => 'thing/index']);
+        // A package with a HEAD route of its own does not hide the GET routes of the others from HEAD.
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['HEAD /pr-head-only' => 'post/index']);
 
         // An app route declared after the package's still wins.
         $router->addRoute('GET', '/pr-shared-later', 'packageroutesapp/index');
@@ -82,6 +90,12 @@ class PackageRoutesTest extends HttpTestCase
         // A target with a backslash that the app's lookup finds keeps working as before 1.1.
         require_once dirname(__DIR__) . '/fixtures/packages/app-subnamespace/SubController.php';
         $router->addRoute('GET', '/pr-subnamespace', 'pr\\sub/index');
+        // Routes that name an app controller in full guard its convention URLs too.
+        require_once dirname(__DIR__) . '/fixtures/packages/app-subnamespace/PrGuardController.php';
+        $router->addRoute('POST', '/pr-guarded/{id}/destroy', 'App\\Controllers\\PrGuardController/destroy');
+        $router->addRouteGroup('/pr-guarded-admin', ['GET /stats' => '\\App\\Controllers\\PrGuardController/stats'], [PackageRoutesDenyMiddleware::class]);
+        $router->addRoute('GET', '/pr-guarded/who', 'App\\Controllers\\PrGuardController/whoAmI');
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-pkg-guard' => '\\PackageRoutesGuardedController/secret'], [PackageRoutesDenyMiddleware::class]);
         $router->addRoute('GET', '/pr-not-a-controller', '\\ArrayObject/count');
     }
 
@@ -93,6 +107,8 @@ class PackageRoutesTest extends HttpTestCase
         $this->get('/pr-blog/7')->assertOk()->assertBodyEquals('blog post 7');
         $this->post('/pr-blog')->assertOk()->assertBodyEquals('blog stored');
         $this->dispatch('HEAD', '/pr-blog')->assertOk();
+        $this->dispatch('HEAD', '/pr-blog/7')->assertOk();
+        $this->dispatch('HEAD', '/pr-head-only')->assertOk();
     }
 
     public function testAWrongMethodOnAPackageRouteIs405(): void
@@ -142,6 +158,22 @@ class PackageRoutesTest extends HttpTestCase
     public function testABackslashTargetTheAppFindsResolvesAsBefore(): void
     {
         $this->get('/pr-subnamespace')->assertOk()->assertBodyEquals('app sub-namespace controller');
+    }
+
+    public function testRoutesNamingAnAppControllerInFullGuardItsConventionUrls(): void
+    {
+        $this->post('/pr-guarded/3/destroy')->assertOk()->assertBodyEquals('destroyed 3');
+        $this->get('/prGuard/destroy/3')->assertStatus(405)->assertHeader('Allow', 'POST')->assertDontSee('destroyed');
+        $this->get('/pr-guarded-admin/stats')->assertUnauthorized();
+        $this->get('/prGuard/stats')->assertNotFound()->assertDontSee('guarded stats');
+        $this->get('/pr-pkg-guard')->assertUnauthorized();
+        $this->get('/packageroutesguarded/secret')->assertNotFound()->assertDontSee('guarded secret');
+    }
+
+    public function testAnAppControllerNamedInFullHasItsShortName(): void
+    {
+        // As the convention names it: its views are in app/Views/prguard/.
+        $this->get('/pr-guarded/who')->assertOk()->assertBodyEquals('PrGuard');
     }
 
     public function testARouteTargetCanNameAControllerByItsFullClassName(): void
