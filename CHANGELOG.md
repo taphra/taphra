@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The PSR-15 entry (`ActionDispatcherMiddleware`) boots the service providers before routing, as the default entry already did, so providers run on its first request too and can add routes. (#18)
+- `Schedule::reset()` is public API: it was marked `@internal` in 1.0.2. An app's tests call it in `setUp()` and `tearDown()` to start from an empty schedule, as the scheduler guide now shows. (#22)
 - `HttpTestCase` puts the request headers in `$_SERVER` while a request runs (so `isHtmx()`, `Request::headers()` and the `X-CSRF-Token` check see them) and starts each request with status 200; the `htmxPushUrl()`, `htmxReswap()`, `htmxRetarget()` and `htmxTriggerEvent()` headers also reach the PSR-7 response. (#11)
 
 ### Fixed
