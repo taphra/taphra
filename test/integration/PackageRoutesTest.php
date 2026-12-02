@@ -1,0 +1,251 @@
+<?php
+
+use Nyholm\Psr7\Factory\Psr17Factory;
+use PHPUnit\Framework\Attributes\Group;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Taphra\Console\Commands\RouteListCommand;
+use Taphra\FrontController;
+use Taphra\Router;
+use Taphra\Testing\HttpTestCase;
+
+/** An app controller, for the routes the app declares over a package's. */
+class PackageRoutesAppController extends \Taphra\Controller
+{
+    public function index(): string { return 'app route'; }
+}
+
+/** Route middleware that answers 401 itself. */
+class PackageRoutesDenyMiddleware implements MiddlewareInterface
+{
+    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+    {
+        $factory = new Psr17Factory();
+        return $factory->createResponse(401)->withBody($factory->createStream('denied by the package'));
+    }
+}
+
+/**
+ * Routes from a Composer package (#18): Router::addPackageRoutes() registers
+ * routes whose targets name controllers in the package's namespace
+ * (test/fixtures/packages/acme-blog), served on both entries, after the app's
+ * own routes, with the same action checks as app controllers.
+ */
+#[Group('integration')]
+class PackageRoutesTest extends HttpTestCase
+{
+    private static bool $registered = false;
+
+    /** Autoload the fixture package and register its routes once for the class. */
+    public static function setUpBeforeClass(): void
+    {
+        if (self::$registered) {
+            return;
+        }
+        self::$registered = true;
+        spl_autoload_register(static function (string $class): void {
+            if (str_starts_with($class, 'Acme\\Blog\\')) {
+                $file = dirname(__DIR__) . '/fixtures/packages/acme-blog/src/' . str_replace('\\', '/', substr($class, 10)) . '.php';
+                if (is_file($file)) {
+                    require $file;
+                }
+            }
+        });
+
+        $router = Router::getInstance();
+        // App routes declared before the package's: the app keeps them.
+        $router->addRoute('GET', '/pr-shared', 'packageroutesapp/index');
+        $router->addRoute('ALL', '/pr-all-app', 'packageroutesapp/index');
+        $router->addRoute('GET', '/pr-app-path', 'packageroutesapp/index', 'pr.taken');
+
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', [
+            'GET /pr-blog'            => 'post/index',
+            'GET /pr-blog/{id:\d+}'   => 'post/show',
+            'POST /pr-blog'           => 'post/store',
+            'GET /pr-blog/call/(\w+)' => 'post/%1',
+            'GET /pr-shared'          => 'post/index',
+            'GET /pr-shared-later'    => 'post/index',
+            'GET /pr-all-app'         => 'post/index',
+            'GET'                     => ['/pr-first' => 'post/index'],
+            'names'                   => ['pr.blog.show' => '/pr-blog/{id:\d+}', 'pr.taken' => '/pr-package-path'],
+        ]);
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-blog-admin/stats' => 'admin/stats'], [PackageRoutesDenyMiddleware::class]);
+        // A second package with the same route: the first one registered wins.
+        $router->addPackageRoutes('Other\\Package\\Controllers', ['GET /pr-first' => 'thing/index']);
+
+        // An app route declared after the package's still wins.
+        $router->addRoute('GET', '/pr-shared-later', 'packageroutesapp/index');
+        // An app route may name any controller by its full class name.
+        $router->addRoute('GET', '/pr-fqcn', 'Acme\\Blog\\Controllers\\PostController/show/42');
+        $router->addRoute('GET', '/pr-not-a-controller', '\\ArrayObject/count');
+    }
+
+    // ── The PSR-15 entry (HttpTestCase) ───────────────────────────────────────
+
+    public function testPackageRoutesRunThePackagesControllers(): void
+    {
+        $this->get('/pr-blog')->assertOk()->assertBodyEquals('blog index');
+        $this->get('/pr-blog/7')->assertOk()->assertBodyEquals('blog post 7');
+        $this->post('/pr-blog')->assertOk()->assertBodyEquals('blog stored');
+        $this->dispatch('HEAD', '/pr-blog')->assertOk();
+    }
+
+    public function testAWrongMethodOnAPackageRouteIs405(): void
+    {
+        $this->delete('/pr-blog')->assertStatus(405)->assertHeader('Allow', 'GET, POST');
+        $this->post('/pr-blog/7')->assertStatus(405)->assertHeader('Allow', 'GET');
+    }
+
+    public function testTheAppsRoutesKeepPriority(): void
+    {
+        $this->get('/pr-shared')->assertOk()->assertBodyEquals('app route');
+        $this->get('/pr-shared-later')->assertOk()->assertBodyEquals('app route');
+        $this->get('/pr-all-app')->assertOk()->assertBodyEquals('app route');
+    }
+
+    public function testTheFirstPackageToRegisterARouteKeepsIt(): void
+    {
+        $this->get('/pr-first')->assertOk()->assertBodyEquals('blog index');
+    }
+
+    public function testTheAppsRouteNamesKeepPriority(): void
+    {
+        $router = Router::getInstance();
+        $this->assertSame('/pr-blog/9', $router->route('pr.blog.show', ['id' => 9]));
+        $this->assertSame('/pr-app-path', $router->route('pr.taken'));
+    }
+
+    public function testPackageRouteMiddlewareRuns(): void
+    {
+        $this->get('/pr-blog-admin/stats')->assertUnauthorized()->assertBodyEquals('denied by the package')->assertDontSee('blog admin stats');
+    }
+
+    public function testTheActionChecksApplyToPackageControllers(): void
+    {
+        $this->get('/pr-blog/call/index')->assertOk()->assertBodyEquals('blog index');
+        foreach (['redirect', 'beforeAction', 'beforeRender', 'csrf', 'render', '_hidden', 'listAll', 'countPosts', 'missing'] as $method) {
+            $this->get('/pr-blog/call/' . $method)->assertNotFound();
+        }
+    }
+
+    public function testTheConventionUrlCannotReachAPackageController(): void
+    {
+        $this->get('/Acme%5CBlog%5CControllers%5CPost/index')->assertNotFound()->assertDontSee('blog index');
+        $this->get('/Acme%5CBlog%5CControllers%5CPostController/index')->assertNotFound()->assertDontSee('blog index');
+    }
+
+    public function testARouteTargetCanNameAControllerByItsFullClassName(): void
+    {
+        $this->get('/pr-fqcn')->assertOk()->assertBodyEquals('blog post 42');
+        $this->get('/pr-not-a-controller')->assertServerError()->assertDontSee('count');
+    }
+
+    // ── The default entry (index.php) and worker mode ─────────────────────────
+
+    /**
+     * Run one request through `new FrontController()`, as index.php does.
+     *
+     * @return array{0: int, 1: string} the status (from the exception that ended the request, if any) and the output
+     */
+    private function frontController(string $method, string $uri): array
+    {
+        $server = $_SERVER;
+        $get    = $_GET;
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_SERVER['REQUEST_URI']    = $uri;
+        $_SERVER['SCRIPT_NAME']    = '/index.php';
+        $_GET = [];
+        FrontController::$skipAutoDispatch = false;
+        ob_start();
+        try {
+            new FrontController();
+            $status = http_response_code() ?: 200;
+            return [is_int($status) ? $status : 200, (string) ob_get_contents()];
+        } catch (\Throwable $e) {
+            return [\Taphra\ErrorHandling::httpStatusFor($e), (string) ob_get_contents()];
+        } finally {
+            ob_end_clean();
+            FrontController::$skipAutoDispatch = true;
+            $_SERVER = $server;
+            $_GET    = $get;
+            http_response_code(200);
+        }
+    }
+
+    public function testTheDefaultEntryServesPackageRoutes(): void
+    {
+        $this->assertSame([200, 'blog post 5'], $this->frontController('GET', '/pr-blog/5'));
+        $this->assertSame([200, 'app route'], $this->frontController('GET', '/pr-shared'));
+        $this->assertSame([401, 'denied by the package'], $this->frontController('GET', '/pr-blog-admin/stats'));
+        $this->assertSame(405, $this->frontController('DELETE', '/pr-blog')[0]);
+        $this->assertSame(404, $this->frontController('GET', '/pr-blog/call/redirect')[0]);
+        $this->assertSame(404, $this->frontController('GET', '/Acme%5CBlog%5CControllers%5CPost/index')[0]);
+    }
+
+    public function testPackageRoutesStayForEveryRequestOfAWorker(): void
+    {
+        // FrankenPHP worker mode: one process, RequestState::reset() before each request.
+        foreach (['/pr-blog/1', '/pr-blog/2', '/pr-blog'] as $i => $uri) {
+            \Taphra\RequestState::reset();
+            FrontController::$skipAutoDispatch = true;
+            $this->assertSame([200, ['blog post 1', 'blog post 2', 'blog index'][$i]], $this->frontController('GET', $uri));
+        }
+    }
+
+    // ── route:list, frozen routes and mistakes ────────────────────────────────
+
+    public function testRouteListShowsPackageRoutesWithTheirClass(): void
+    {
+        $rows = RouteListCommand::routeRows(Router::getInstance());
+        $this->assertContains(['GET', '/pr-blog/(\d+)', 'Acme\Blog\Controllers\PostController/show/%1'], $rows);
+        $this->assertContains(['GET', '/pr-shared', "Acme\\Blog\\Controllers\\PostController/index (the app's route is used)"], $rows);
+        $this->assertContains(['GET', '/pr-shared', 'packageroutesapp/index'], $rows);
+    }
+
+    public function testPackageRoutesAreNotFrozen(): void
+    {
+        // `php taphra optimize` freezes the app's routes only; the providers
+        // add the package routes again in every process.
+        $state = Router::getInstance()->getCompiledState();
+        $this->assertArrayNotHasKey('\/pr-blog', $state['method_map']['GET']);
+        $this->assertArrayHasKey('\/pr-shared', $state['method_map']['GET'], 'the app route is frozen');
+        $this->assertArrayNotHasKey('pr.blog.show', $state['named']);
+        $this->assertArrayHasKey('pr.taken', $state['named']);
+    }
+
+    public function testATargetMustNameItsController(): void
+    {
+        $router = Router::getInstance();
+        try {
+            $router->addPackageRoutes('Acme\\Blog\\Controllers', [
+                'GET /pr-never' => 'post/index',
+                'GET /pr-bad'   => '%1/index',
+            ]);
+            $this->fail('a placeholder controller must be refused');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('%1/index', $e->getMessage());
+        }
+        $this->get('/pr-never')->assertNotFound();
+    }
+
+    public function testMistakesAreRefused(): void
+    {
+        $router = Router::getInstance();
+        foreach ([
+            ['not a namespace', ['GET /x' => 'post/index']],
+            ['Acme\\Blog\\Controllers', ['blog' => 'post/index']],
+            ['Acme\\Blog\\Controllers', ['FETCH /x' => 'post/index']],
+            ['Acme\\Blog\\Controllers', ['GET /x' => ['post/index']]],
+            ['Acme\\Blog\\Controllers', ['GET /x' => '../post/index']],
+        ] as [$namespace, $routes]) {
+            try {
+                $router->addPackageRoutes($namespace, $routes);
+                $this->fail('refused: ' . json_encode($routes));
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString('addPackageRoutes()', $e->getMessage());
+            }
+        }
+    }
+}

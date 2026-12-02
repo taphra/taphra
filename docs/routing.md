@@ -9,6 +9,7 @@ This page covers how a URL reaches a controller action: the `/controller/action`
 - [HTTP methods and 405](#http-methods-and-405)
 - [Named routes and URL generation](#named-routes-and-url-generation)
 - [Adding routes from PHP](#adding-routes-from-php)
+- [Routes from a package](#routes-from-a-package)
 - [Route groups and middleware](#route-groups-and-middleware)
 - [A middleware pipeline for every request](#a-middleware-pipeline-for-every-request)
 - [Controllers](#controllers)
@@ -27,6 +28,8 @@ When no declared route matches, the path itself names the action:
 | `/post/show/5/draft` | `PostController::show('5', 'draft')` |
 
 The first segment, with its first letter upper-cased, plus `Controller` gives the class in `App\Controllers`. For a multi-word controller use the class's own casing in URLs and route targets (`blogPost/index` for `BlogPostController`): class files are found by exact name.
+
+A declared route can also name a controller by its full class name, such as a package's controller (see [Routes from a package](#routes-from-a-package)). The convention never does: a request path cannot hold a backslash.
 
 Only public methods that your own controller classes declare are actions. The helpers and hooks of the base classes are not reachable from a URL, even when a subclass overrides them: `/post/redirect`, `/post/csrf`, `/post/sse`, `/post/json` and `/post/beforeAction` all answer 404, and so does `/appError/onError` on an error controller (a subclass of `Taphra\ErrorController`). Static methods, methods whose name starts with `_`, and methods carrying an MCP attribute (`#[McpTool]` and the others, see [MCP server](mcp.md)) are not actions either.
 
@@ -186,6 +189,82 @@ $router->addRouteGroup('/api/v1', [
 ```
 
 The method can be `'ALL'`. The group's routes can also be given per method: `['GET' => ['/stats' => 'admin/stats']]`.
+
+## Routes from a package
+
+A Composer package (a module of your app, or a library) can ship its own controllers and routes. The controllers live in the package's namespace, and the package's service provider registers the routes with `addPackageRoutes(namespace, routes, middleware)`:
+
+```php
+<?php
+// src/BlogServiceProvider.php in the acme/blog package
+namespace Acme\Blog;
+
+use Taphra\Router;
+use Taphra\ServiceProvider;
+
+class BlogServiceProvider extends ServiceProvider
+{
+    public function register(): void {}
+
+    public function boot(): void
+    {
+        Router::getInstance()->addPackageRoutes('Acme\Blog\Controllers', [
+            'GET /blog'          => 'post/index',   // Acme\Blog\Controllers\PostController::index()
+            'GET /blog/{id:\d+}' => 'post/show',
+            'POST /blog'         => 'post/store',
+            'names'              => ['blog.show' => '/blog/{id:\d+}'],
+        ]);
+    }
+}
+```
+
+```php
+<?php
+// src/Controllers/PostController.php in the acme/blog package
+namespace Acme\Blog\Controllers;
+
+class PostController extends \Taphra\Controller
+{
+    public function index(): string
+    {
+        return 'All posts';
+    }
+
+    public function show(int $id): string
+    {
+        return "Post {$id}";
+    }
+
+    public function store(): string
+    {
+        return 'Created';
+    }
+}
+```
+
+The app lists the provider in `app/Config/app.yml` (see [Service providers](container.md#where-providers-are-listed)):
+
+```yaml
+all:
+  providers:
+    - Acme\Blog\BlogServiceProvider
+```
+
+- **Targets** work like the app's, with the controller looked up in the package's namespace: `post/show` is `PostController::show()` there. A target can also give a full class name (`Acme\Blog\Admin\PageController/edit`). The routes take the same forms as a route group's (`'GET /path' => target`, or `'GET' => ['/path' => target]`, with `ALL` for any method), and a `names` entry names paths for `route()`. The third argument is a list of middleware that runs before each of these routes, on both entries.
+- **The app keeps priority.** A package route is used only when no route of the app (`routes.yml`, `addRoute()`, `addRouteGroup()`) matches the path for that method, whatever order they were added in. The home page stays the app's `default_controller`, and a route name the app uses keeps the app's path. When two packages declare the same method and path, the first one registered wins. Like every declared route, a package route comes before the `/controller/action` convention, so a package keeps its paths under a prefix of its own (`/blog`).
+- **The same checks.** A package controller extends `Taphra\Controller` (or `RestController`), and only the methods its own class declares are actions, as for the app's controllers. The convention URL cannot reach a package controller: only its routes can.
+- **`php taphra route:list`** lists the package routes after the app's, with the controller's full class name, and marks a package route that an app route replaces: `(the app's route is used)`.
+- **Route caching and worker mode.** `php taphra optimize` freezes the app's routes only. The provider adds the package's routes again when the providers boot, once per process: on every request with PHP-FPM, once per worker in FrankenPHP worker mode.
+
+`render()` looks for views in the app's `app/Views/`. A package controller returns its output, or renders a template of its own inside the app's layout: `$this->fileDirectRender(__DIR__ . '/../../views/post/show.tpl.php');` in an action that returns nothing (pass `false` as the second argument to leave the layout out).
+
+The app can mount a package controller at a path of its own: a target in `routes.yml` may name a controller by its full class name too, and the app's route comes first.
+
+```yaml
+# app/Config/routes.yml
+GET:
+  /news/{id:\d+}: Acme\Blog\Controllers\PostController/show
+```
 
 ## Route groups and middleware
 

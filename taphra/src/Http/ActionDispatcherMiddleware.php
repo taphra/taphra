@@ -20,15 +20,22 @@ use Taphra\Router;
 class ActionDispatcherMiddleware implements MiddlewareInterface
 {
     /**
-     * Resolve the route, answer a wrong method (405) or a guarded action with
-     * a JSON error, copy the parsed body into $_POST for superglobal readers,
-     * then run the route's middleware and the action. Terminal: $handler is
-     * never called, the response always comes from the action or a middleware.
+     * Boot the service providers once per process (as the default entry
+     * does), resolve the route, answer a wrong method (405) or a guarded
+     * action with a JSON error, copy the parsed body into $_POST for
+     * superglobal readers, then run the route's middleware and the action.
+     * Terminal: $handler is never called, the response always comes from the
+     * action or a middleware.
+     *
+     * The providers run before routing because they can add routes: a
+     * package registers its routes with Router::addPackageRoutes() there.
      */
     public function process(
         ServerRequestInterface $request,
         RequestHandlerInterface $handler
     ): ResponseInterface {
+        \Taphra\Framework::getInstance()->getContainer();
+
         $queryParams = $request->getQueryParams();
         // Routed on the request URI, the same path AuthMiddleware checked.
         $url         = RoutePath::fromRequest($request);

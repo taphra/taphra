@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A Composer package can register its routes and controller namespace from its service provider with `Router::addPackageRoutes()`, served on both entries, in `route:list`, with frozen routes and in worker mode; the app's own routes keep priority, and a route target can name a controller by its full class name. (#18)
+
+### Changed
+
+- The PSR-15 entry (`ActionDispatcherMiddleware`) boots the service providers before routing, as the default entry already did, so providers run on its first request too and can add routes. (#18)
+
 ## [1.0.2] - 2026-12-02
 
 A bug-fix release; see the [upgrade note](docs/upgrade/1.0.1-1.0.2.md) for the fixes a user may notice, among them one escaping workaround that must be removed.

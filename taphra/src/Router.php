@@ -38,6 +38,16 @@ namespace Taphra;
  *   ], [AuthMiddleware::class, RateLimitMiddleware::class]);
  *
  * Method-specific entries take precedence over `all:` entries.
+ *
+ * ## Routes from packages
+ *
+ * A Composer package registers its routes and its controller namespace from
+ * its service provider; they are matched only when no app route matches:
+ *
+ *   $router->addPackageRoutes('Acme\Blog\Controllers', ['GET /blog/{id:\d+}' => 'post/show']);
+ *
+ * A route target may also name a controller by its full class name
+ * ('Acme\Blog\Controllers\PostController/show'), in routes.yml as well.
  */
 class Router extends TaphraObject
 {
@@ -88,6 +98,30 @@ class Router extends TaphraObject
 
     /** @var array<int, array{prefix: string, middleware: string[], routes: array}> */
     private $groups = [];
+
+    /**
+     * Routes that packages registered with addPackageRoutes(), per method
+     * section ('ALL' for any method): sanitized pattern => target, the target
+     * naming the controller by its full class name. Matched only when no app
+     * route matches the request, and never written to the frozen route file.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private $packageMap = [];
+
+    /** @var array<string, array{static: array<string, mixed>, regex: list<array{0: string, 1: mixed}>}> $packageMap compiled like $compiledMethod */
+    private $compiledPackage = [];
+
+    /** @var array<string, array<string, string[]>> middleware of the package routes, per method section, keyed like $routeMiddleware */
+    private $packageMiddleware = [];
+
+    /**
+     * Route names the packages added, shaped like $namedRoutes. route()
+     * uses them only for a name the app does not use.
+     *
+     * @var array<string, array{template: string, param_names: array<string, int>}>
+     */
+    private $packageNamedRoutes = [];
 
     /**
      * Build the route tables: restore them from tphr_frozen.php when the app is
@@ -347,6 +381,175 @@ class Router extends TaphraObject
         return $full === '' ? '/' : $full;
     }
 
+    // -------------------------------------------------------------------------
+    // Routes from packages
+    // -------------------------------------------------------------------------
+
+    /** The method sections a route can be declared in. */
+    private const ROUTE_SECTIONS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'ALL'];
+
+    /** A PHP namespace or class name, without a leading backslash. */
+    private const CLASS_NAME = '/^[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*$/';
+
+    /**
+     * Register the routes of a Composer package (a module) whose controllers
+     * live in the package's own namespace. Call it from the package's
+     * service provider, so the routes exist in every process that serves
+     * requests or runs `php taphra route:list`:
+     *
+     *   Router::getInstance()->addPackageRoutes('Acme\Blog\Controllers', [
+     *       'GET /blog'          => 'post/index',      // Acme\Blog\Controllers\PostController::index()
+     *       'GET /blog/{id:\d+}' => 'post/show',
+     *       'POST /blog'         => 'post/store',
+     *       'names'              => ['blog.show' => '/blog/{id:\d+}'],
+     *   ], [RequireLogin::class]);
+     *
+     * A target names a controller of $controllerNamespace the way an app's
+     * target names one of App\Controllers ('post/show' is PostController's
+     * show()), or a class by its full name ('Acme\Blog\Admin\PageController/edit').
+     * The target is stored with the full class name, which `route:list`
+     * shows. A full class name can only come from a declared route: request
+     * paths never hold a backslash, so the /controller/action convention
+     * cannot reach a package controller.
+     *
+     * The app keeps priority. A package route is used only when no route of
+     * the app (routes.yml, addRoute(), addRouteGroup()) matches the request
+     * path for its method, whatever order they were added in; the home page
+     * "/" stays the app's app.default_controller when one is set; and a route
+     * name the app uses keeps the app's path. Between packages the route
+     * added first wins, for the same method and path. Like any declared
+     * route, a package route comes before the /controller/action convention,
+     * so a package should keep its paths under a prefix of its own (/blog).
+     * Otherwise the routes
+     * work like the app's: named parameters, a 405 with Allow for a wrong
+     * method, the middleware on both entries, and the action checks of
+     * FrontController::isDispatchableAction().
+     *
+     * Package routes live in memory only: `php taphra optimize` freezes the
+     * app's routes, and the provider adds these again at boot, so they are
+     * served from a frozen app as well, and once per worker in FrankenPHP
+     * worker mode.
+     *
+     * @param  string   $controllerNamespace  Namespace of the package's controllers, e.g. 'Acme\Blog\Controllers'.
+     * @param  array    $routes               ['METHOD /path' => 'controller/action', ...] or
+     *                                        ['METHOD' => ['/path' => 'controller/action'], ...], where
+     *                                        METHOD is GET, POST, PUT, PATCH, DELETE, OPTIONS, HEAD or ALL
+     *                                        (any method); a 'names' entry maps route names to paths, as
+     *                                        in routes.yml.
+     * @param  string[] $middleware           PSR-15 middleware class names run before each of these routes.
+     * @return $this
+     * @throws \InvalidArgumentException  When the namespace is not a namespace, an entry is not a route,
+     *                                    or a target does not name its controller (a %1 placeholder
+     *                                    cannot choose a package's controller).
+     */
+    public function addPackageRoutes(string $controllerNamespace, array $routes, array $middleware = []): self
+    {
+        $namespace = ltrim($controllerNamespace, '\\');
+        if (preg_match(self::CLASS_NAME, $namespace) !== 1) {
+            throw new \InvalidArgumentException(
+                "addPackageRoutes(): '{$controllerNamespace}' is not a namespace, such as 'Acme\\Blog\\Controllers'."
+            );
+        }
+
+        $entries = [];
+        $names   = [];
+        foreach ($routes as $key => $value) {
+            $key   = (string) $key;
+            $upper = strtoupper($key);
+            if ($upper === 'NAMES' && is_array($value)) {
+                $names += $value;
+            } elseif (is_array($value) && in_array($upper, self::ROUTE_SECTIONS, true)) {
+                foreach ($value as $path => $target) {
+                    $entries[] = [$upper, (string) $path, $target];
+                }
+            } elseif (preg_match('/^([A-Za-z]+)\s+(\S.*)$/', $key, $m) === 1 && in_array(strtoupper($m[1]), self::ROUTE_SECTIONS, true)) {
+                $entries[] = [strtoupper($m[1]), $m[2], $value];
+            } else {
+                throw new \InvalidArgumentException(
+                    "addPackageRoutes(): '{$key}' is not a route. Use 'METHOD /path' => 'controller/action', "
+                    . "'METHOD' => ['/path' => 'controller/action'] or 'names' => ['name' => '/path']."
+                );
+            }
+        }
+
+        // Check every target before adding any, so a mistake adds nothing.
+        $targets = [];
+        foreach ($entries as $i => [, , $target]) {
+            $targets[$i] = self::packageTarget($target, $namespace);
+        }
+
+        $this->bindings = null;
+        $touched        = [];
+        foreach ($entries as $i => [$section, $path, ]) {
+            [$expanded, $paramNames] = $this->expandNamedParams($path);
+            $sanitized = $this->sanitizePattern($expanded);
+            if (isset($this->packageMap[$section][$sanitized])) {
+                continue;   // another package (or an earlier call) has this route: the first one wins
+            }
+            $this->packageMap[$section][$sanitized] = $this->appendParamPlaceholders($targets[$i], count($paramNames));
+            $touched[$section] = true;
+            if ($middleware !== []) {
+                $this->packageMiddleware[$section]['/^' . $sanitized . '$/i'] = $middleware;
+                if (!preg_match('/[\\(\\)\\[\\]\\+\\*\\?\\^\\$\\\\{]/', $sanitized)) {
+                    $this->packageMiddleware[$section]['static:/' . ltrim(str_replace('\\/', '/', $sanitized), '/')] = $middleware;
+                }
+            }
+        }
+        foreach (array_keys($touched) as $section) {
+            $this->compiledPackage[$section] = $this->compileMap($this->packageMap[$section]);
+        }
+
+        foreach ($names as $name => $pattern) {
+            // The first package to use a name keeps it; route() looks at the app's names first.
+            if (!isset($this->packageNamedRoutes[(string) $name])) {
+                [, $paramNames] = $this->expandNamedParams((string) $pattern);
+                $this->packageNamedRoutes[(string) $name] = [
+                    'template'    => $this->deriveTemplate((string) $pattern, $paramNames),
+                    'param_names' => $paramNames,
+                ];
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * The stored form of a package route target: the controller segment
+     * becomes a full class name ('post/show' in Acme\Blog\Controllers is
+     * 'Acme\Blog\Controllers\PostController/show'); a segment that is
+     * already a class name (it has a backslash) is kept, without a leading
+     * backslash. The action, arguments and query string are kept as given.
+     *
+     * @param  mixed  $target     The target as the package wrote it.
+     * @param  string $namespace  The package's controller namespace.
+     * @return string
+     * @throws \InvalidArgumentException  When the target is not a string naming a controller.
+     */
+    private static function packageTarget(mixed $target, string $namespace): string
+    {
+        if (!is_string($target)) {
+            throw new \InvalidArgumentException('addPackageRoutes(): a route target must be a string such as \'post/show\'.');
+        }
+        $parts      = explode('?', $target, 2);
+        $segments   = explode('/', ltrim($parts[0], '/'), 2);
+        $controller = ltrim($segments[0], '\\');
+        if (str_contains($controller, '\\')) {
+            $class = $controller;
+        } elseif (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $controller) === 1) {
+            $class = $namespace . '\\' . ucfirst($controller) . 'Controller';
+        } else {
+            $class = '';
+        }
+        if (preg_match(self::CLASS_NAME, $class) !== 1) {
+            throw new \InvalidArgumentException(
+                "addPackageRoutes(): the target '{$target}' must start with its controller, such as 'post/show' "
+                . "or a full class name; a placeholder such as %1 cannot choose a package's controller."
+            );
+        }
+        $stored = $class . (isset($segments[1]) ? '/' . $segments[1] : '');
+        return isset($parts[1]) ? $stored . '?' . $parts[1] : $stored;
+    }
+
     /**
      * Generate a URL for a named route.
      *
@@ -365,11 +568,11 @@ class Router extends TaphraObject
      */
     public function route(string $name, array $params = []): string
     {
-        if (!isset($this->namedRoutes[$name])) {
+        $info = $this->namedRoutes[$name] ?? $this->packageNamedRoutes[$name] ?? null;
+        if ($info === null) {
             throw new TaphraException("No route named '{$name}' is registered.");
         }
 
-        $info       = $this->namedRoutes[$name];
         $template   = $info['template'];
         $paramNames = $info['param_names'];
 
@@ -449,7 +652,12 @@ class Router extends TaphraObject
         ];
     }
 
-    /** @return array{methods: list<string>, middleware: list<string>} */
+    /**
+     * The binding of one "controller/action" key (see bindingKey()), built
+     * once from the app's routes and the package routes.
+     *
+     * @return array{methods: list<string>, middleware: list<string>}
+     */
     private function bindingFor(string $key): array
     {
         if ($this->bindings === null) {
@@ -457,16 +665,16 @@ class Router extends TaphraObject
             $sections = ['ALL' => $this->urlMap ?? []] + $this->methodMap;
             foreach ($sections as $method => $map) {
                 foreach ((array) $map as $pattern => $target) {
-                    $bindKey = $this->bindingKey(is_string($target) ? $target : '');
-                    if ($bindKey === null) {
-                        continue;
-                    }
                     $plain = '/' . ltrim(str_replace('\\/', '/', (string) $pattern), '/');
                     $mw    = $this->routeMiddleware['/^' . $pattern . '$/i'] ?? ($this->routeMiddleware['static:' . $plain] ?? []);
-                    $this->bindings[$bindKey]['methods'][$method] = true;
-                    foreach ($mw as $m) {
-                        $this->bindings[$bindKey]['middleware'][$m] = $m;
-                    }
+                    $this->addBinding((string) $method, $target, $mw);
+                }
+            }
+            foreach ($this->packageMap as $method => $map) {
+                $byPattern = $this->packageMiddleware[$method] ?? [];
+                foreach ($map as $pattern => $target) {
+                    $plain = '/' . ltrim(str_replace('\\/', '/', (string) $pattern), '/');
+                    $this->addBinding((string) $method, $target, $byPattern['/^' . $pattern . '$/i'] ?? ($byPattern['static:' . $plain] ?? []));
                 }
             }
         }
@@ -475,6 +683,26 @@ class Router extends TaphraObject
             'methods'    => array_keys($found['methods'] ?? []),
             'middleware' => array_values($found['middleware'] ?? []),
         ];
+    }
+
+    /**
+     * Record that a route of $method targets $target with $middleware, for
+     * bindingFor(). A target that names no controller is skipped.
+     *
+     * @param string   $method      The route's method section ('ALL' for any method).
+     * @param mixed    $target      The route target.
+     * @param string[] $middleware  The route's middleware.
+     */
+    private function addBinding(string $method, mixed $target, array $middleware): void
+    {
+        $bindKey = $this->bindingKey(is_string($target) ? $target : '');
+        if ($bindKey === null) {
+            return;
+        }
+        $this->bindings[$bindKey]['methods'][$method] = true;
+        foreach ($middleware as $m) {
+            $this->bindings[$bindKey]['middleware'][$m] = $m;
+        }
     }
 
     /**
@@ -495,6 +723,38 @@ class Router extends TaphraObject
             return '*/*';
         }
         return strtolower($ctrl) . '/' . (str_contains($act, '%') ? '*' : strtolower($act));
+    }
+
+    /**
+     * The first route of $candidates that matches $rawUrl: a static route
+     * of a section first, then its regex routes in order, then the next
+     * section. The %1, %2... of a regex route's target are replaced by its
+     * captures.
+     *
+     * @param  list<array{0: string, 1: array{static: array<string, mixed>, regex: list<array{0: string, 1: mixed}>}}> $candidates
+     *         [section, compiled routes] in the order to try them.
+     * @param  string $rawUrl  The request path, with a leading slash.
+     * @return array{0: mixed, 1: string, 2: string}|null  [target, section, middleware key ('static:<path>'
+     *                                                     or the anchored pattern)], or null when none matches.
+     */
+    private static function firstMatch(array $candidates, string $rawUrl): ?array
+    {
+        foreach ($candidates as [$section, $compiled]) {
+            if (isset($compiled['static'][$rawUrl])) {
+                return [$compiled['static'][$rawUrl], $section, 'static:' . $rawUrl];
+            }
+            foreach ($compiled['regex'] as [$expr, $translation]) {
+                if (preg_match($expr, $rawUrl, $params)) {
+                    $translated = $translation;
+                    $c = count($params);
+                    for ($i = 1; $i < $c; $i++) {
+                        $translated = str_replace("%$i", $params[$i], $translated);
+                    }
+                    return [$translated, $section, $expr];
+                }
+            }
+        }
+        return null;
     }
 
     /** @param array{static: array<string, mixed>, regex: list<array{0: string, 1: mixed}>} $compiled */
@@ -536,7 +796,11 @@ class Router extends TaphraObject
      * 'target' is the controller/action, with a `/%1`, `/%2`... placeholder
      * appended for each named parameter when the route did not place them.
      *
-     * @return array<int, array{method: string, pattern: string, target: mixed}>
+     * The routes packages added with addPackageRoutes() come last, in the
+     * same shape plus 'package' => true; their target names the controller
+     * by its full class name.
+     *
+     * @return array<int, array{method: string, pattern: string, target: mixed, package?: true}>
      *               [ ['method' => 'GET', 'pattern' => '\/users\/([^\/]+)', 'target' => 'users/show/%1'], ... ]
      */
     public function getRoutes(): array
@@ -553,11 +817,18 @@ class Router extends TaphraObject
             }
         }
 
+        foreach ($this->packageMap as $method => $map) {
+            foreach ($map as $pattern => $target) {
+                $list[] = ['method' => $method, 'pattern' => $pattern, 'target' => $target, 'package' => true];
+            }
+        }
+
         return $list;
     }
 
     /**
-     * Return all named routes (for route:list CLI command).
+     * Return all named routes (for route:list CLI command): the app's, then
+     * the names packages added that the app does not use.
      *
      * @return array  [ ['name' => 'user.show', 'template' => '/users/%1'], ... ]
      */
@@ -566,6 +837,11 @@ class Router extends TaphraObject
         $list = [];
         foreach ($this->namedRoutes as $name => $info) {
             $list[] = ['name' => $name, 'template' => $info['template']];
+        }
+        foreach ($this->packageNamedRoutes as $name => $info) {
+            if (!isset($this->namedRoutes[$name])) {
+                $list[] = ['name' => $name, 'template' => $info['template']];
+            }
         }
         return $list;
     }
@@ -642,33 +918,33 @@ class Router extends TaphraObject
             $candidates[] = ['ALL', $this->compiledAll];
         }
 
-        $translated = '';
-        $matched    = false;
-
+        $translated     = '';
         $matchedSection = '';
-        foreach ($candidates as [$candidateSection, $compiled]) {
-            $matchedSection = $candidateSection;
-            if (isset($compiled['static'][$rawUrl])) {
-                $translated = $compiled['static'][$rawUrl];
-                $matched    = true;
-                $this->lastMatchedMiddleware =
-                    $this->routeMiddleware['static:' . $rawUrl] ?? [];
-                break;
-            }
-            foreach ($compiled['regex'] as [$expr, $translation]) {
-                if (preg_match($expr, $rawUrl, $params)) {
-                    $translated = $translation;
-                    $matched    = true;
-                    $c = count($params);
-                    for ($i = 1; $i < $c; $i++) {
-                        $translated = str_replace("%$i", $params[$i], $translated);
-                    }
-                    $this->lastMatchedMiddleware =
-                        $this->routeMiddleware[$expr] ?? [];
-                    break 2;
+        $packageSection = $httpMethod === 'HEAD' && !isset($this->compiledPackage['HEAD']) ? 'GET' : $httpMethod;
+        // The app's home page (app.default_controller) is the app's too: a
+        // package route for "/" is used only when the app sets none.
+        $packagesApply  = $this->compiledPackage !== []
+            && ($rawUrl !== '/' || (string) Config::get('app.default_controller') === '');
+
+        $match = self::firstMatch($candidates, $rawUrl);
+        if ($match !== null) {
+            [$translated, $matchedSection, $key] = $match;
+            $this->lastMatchedMiddleware = $this->routeMiddleware[$key] ?? [];
+        } elseif ($packagesApply) {
+            // No app route matched: the routes packages added come next.
+            $packageCandidates = [];
+            foreach ([$packageSection, 'ALL'] as $candidateSection) {
+                if (isset($this->compiledPackage[$candidateSection])) {
+                    $packageCandidates[] = [$candidateSection, $this->compiledPackage[$candidateSection]];
                 }
             }
+            $match = self::firstMatch($packageCandidates, $rawUrl);
+            if ($match !== null) {
+                [$translated, $matchedSection, $key] = $match;
+                $this->lastMatchedMiddleware = $this->packageMiddleware[$matchedSection][$key] ?? [];
+            }
         }
+        $matched = $match !== null;
 
         if ($matched) {
             $this->lastResolution['matched'] = true;
@@ -677,6 +953,12 @@ class Router extends TaphraObject
             // Declared for other methods only: the caller answers 405.
             foreach ($this->compiledMethod as $method => $compiled) {
                 if ($method !== $section && self::matchesCompiled($compiled, $rawUrl)) {
+                    $this->lastResolution['allowed'][] = $method;
+                }
+            }
+            foreach ($packagesApply ? $this->compiledPackage : [] as $method => $compiled) {
+                if ($method !== 'ALL' && $method !== $packageSection
+                    && !in_array($method, $this->lastResolution['allowed'], true) && self::matchesCompiled($compiled, $rawUrl)) {
                     $this->lastResolution['allowed'][] = $method;
                 }
             }
