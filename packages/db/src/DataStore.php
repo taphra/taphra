@@ -326,7 +326,12 @@ abstract class DataStore {
 
   /**
    * When true, the next save() call will INSERT instead of UPDATE.
-   * Set internally by fill() + save() for new-record creation.
+   * Set by resetRecord() and by a read() that finds no row.
+   *
+   * While save() runs beforeSave(), it is true exactly when that save()
+   * inserts a row, also for a record without a key that was filled without
+   * resetRecord() (#24), so the Timestamps trait sets created_at on every
+   * insert. save() puts the flag back afterwards.
    *
    * @var bool
    */
@@ -1327,18 +1332,20 @@ abstract class DataStore {
           break;
         }
       }
+      // The hooks are told whether this save inserts (Timestamps sets created_at).
+      $insert = $this->insertWhenSave || !$hasPk;
       if ($skipHooks) {
         $proceed = true;
       } elseif ($data && is_array($data)) {
         // An explicit payload goes through beforeSave() like the active record,
         // so casts are serialised and Timestamps sets its columns (#15).
-        $prepared = $this->beforeSavePayload($data, $savedData, $this->insertWhenSave || !$hasPk);
+        $prepared = $this->beforeSavePayload($data, $savedData, $insert);
         $proceed  = $prepared !== null;
         if ($proceed) {
           $data = $prepared;
         }
       } else {
-        $proceed = $this->beforeSave($savedData);
+        $proceed = $this->beforeSaveActiveRecord($savedData, $insert);
       }
       if ($proceed) {
         //insert or update?
@@ -1401,6 +1408,27 @@ abstract class DataStore {
       return $this->activeRecord;
     } finally {
       $this->activeRecord   = $record;
+      $this->insertWhenSave = $insertFlag;
+    }
+  }
+
+  /**
+   * Run beforeSave() on the active record, with $this->insertWhenSave true
+   * exactly when save() will insert it (#24): a new record filled without
+   * resetRecord() is inserted too, and the Timestamps trait reads the flag
+   * to set created_at. The flag is put back afterwards, so the rest of
+   * save() decides between INSERT and UPDATE as before.
+   *
+   * @param  mixed $savedData What beforeSave() receives as $data.
+   * @param  bool  $insert    True when save() will INSERT the record.
+   * @return bool             What beforeSave() returns: false cancels the save.
+   */
+  private function beforeSaveActiveRecord(mixed $savedData, bool $insert): bool {
+    $insertFlag = $this->insertWhenSave;
+    $this->insertWhenSave = $insert;
+    try {
+      return $this->beforeSave($savedData);
+    } finally {
       $this->insertWhenSave = $insertFlag;
     }
   }

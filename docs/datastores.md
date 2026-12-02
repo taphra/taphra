@@ -285,7 +285,7 @@ var_dump($post['meta']['color']);   // string(4) "blue"
 
 ## Timestamps and soft deletes
 
-`Timestamps` sets `created_at` on insert and `updated_at` on every save: the active record, an array passed to `save($data)`, and `DataStoreRow::save()`. `insert()` and `update()` run no hooks, so they do not set them. Rename the columns with `protected $createdAtColumn` / `$updatedAtColumn`, or store Unix times with `protected $timestampFormat = 'unix';`. Its `beforeSave()` then calls the parent class's `beforeSave()`, so casts (an `object` or `array` column stored as JSON) and your base class's hook still run.
+`Timestamps` sets `created_at` on insert and `updated_at` on every save: the active record, an array passed to `save($data)`, and `DataStoreRow::save()`. A new row gets both, also when its record was filled without `resetRecord()` first. `insert()` and `update()` run no hooks, so they do not set them. Rename the columns with `protected $createdAtColumn` / `$updatedAtColumn`, or store Unix times with `protected $timestampFormat = 'unix';`. Its `beforeSave()` then calls the parent class's `beforeSave()`, so casts (an `object` or `array` column stored as JSON) and your base class's hook still run.
 
 `SoftDeletes` makes `delete()` set `deleted_at`. Every read (`find()`, `findCount()`, `exists()`, the query builder's `get()`, `count()`, `sum()`, `paginate()`) leaves deleted rows out.
 
