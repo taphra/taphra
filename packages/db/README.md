@@ -703,7 +703,20 @@ $schema->drop('notes');
 
 Column types: `id`, `string`, `char`, `text`, `mediumText`, `longText`, `integer`, `bigInteger`, `tinyInteger`, `boolean`, `float`, `double`, `decimal`, `date`, `time`, `dateTime`, `timestamp`, `json`, `jsonb`, `uuid`, `enum`, `binary`, `vector` (pgvector), `tsvector`, plus `timestamps()` and `softDeletes()`. Modifiers: `nullable()`, `default()`, `unique()`, `index()`, `primary()`, `unsigned()` (MySQL), `comment()` (MySQL), `generatedAs()`.
 
-Also: `modifyColumn()` (not SQLite), `addForeignKey()` (not SQLite), `ginIndex()`, `createExtension()` and `vectorIndex()` (PostgreSQL), and the `where:` (partial index), `using:` and `opclass:` arguments of `addIndex()`.
+Foreign keys are declared inside `create()`, which works on every driver, SQLite included:
+
+```php
+$schema->create('comments', function ($t) {
+    $t->id();
+    $t->integer('post_id');
+    $t->text('body');
+    $t->foreign('post_id', 'posts', 'id', 'CASCADE');   // ON DELETE CASCADE ON UPDATE RESTRICT
+});
+```
+
+SQLite enforces them only on a connection with `PRAGMA foreign_keys = ON`: add `'extra' => ['pragma.foreign_keys' => 'ON']` to the connection's settings to have it run on every new connection.
+
+Also: `modifyColumn()` (not SQLite), `addForeignKey()` (an existing table; not SQLite), `ginIndex()`, `createExtension()` and `vectorIndex()` (PostgreSQL), and the `where:` (partial index), `using:` and `opclass:` arguments of `addIndex()`.
 
 ---
 

@@ -10,10 +10,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A Composer package can register its routes and controller namespace from its service provider with `Router::addPackageRoutes()`, served on both entries, in `route:list`, with frozen routes and in worker mode; the app's own routes keep priority, and a route target can name a controller by its full class name. (#18)
 - Migrations from more than one folder: a package adds its folder with `Migration::addPath()`, an app lists its own under `paths` in `migrations.yml`; every migrate command covers all of them in ID order, each folder keeps its own state, and migration classes may declare a namespace. An app with one folder works as before. (#19)
+- Foreign keys inside `create()`: `TableBlueprint::foreign()` writes the constraint into `CREATE TABLE` on SQLite, MySQL, PostgreSQL and SQL Server, and `addForeignKey()` on SQLite says to use it. SQLite enforces foreign keys only when they are turned on: `pragma.foreign_keys: ON` in a connection's `extra` runs the pragma on every new connection; Taphra does not turn it on by default. (#9)
 
 ### Changed
 
 - The PSR-15 entry (`ActionDispatcherMiddleware`) boots the service providers before routing, as the default entry already did, so providers run on its first request too and can add routes. (#18)
+
+### Fixed
+
+- `SchemaBuilder::addForeignKey()` on SQL Server sends `NO ACTION` for `RESTRICT`, its default, which SQL Server does not accept; it used to fail there unless both actions were given. (#9)
 
 ## [1.0.2] - 2026-12-02
 
