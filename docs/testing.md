@@ -9,6 +9,7 @@ The examples on this page were run as written with PHPUnit 11 and Pest 3 on PHP 
 - [Setting up PHPUnit](#setting-up-phpunit)
 - [HTTP tests](#http-tests)
 - [HTML pages, redirects and HTMX](#html-pages-redirects-and-htmx)
+- [Raw bodies: webhooks and XML](#raw-bodies-webhooks-and-xml)
 - [A database for tests](#a-database-for-tests)
 - [Logged-in users](#logged-in-users)
 - [Faking AI providers](#faking-ai-providers)
@@ -193,6 +194,45 @@ class NoteTest extends HttpTestCase
 ```
 
 The routes are `POST /notes: note/store` and `GET /notes: note/index`. A controller that extends the skeleton's `AppController` checks the CSRF token, so the form sends one; the `X-CSRF-Token` header works too, since request headers reach `$_SERVER`.
+
+## Raw bodies: webhooks and XML
+
+`postRaw($path, $body, $contentType, $headers = [])` sends a body exactly as given, with its `Content-Type`: a signed webhook payload, XML, a JSON list, malformed JSON. `sendRaw($method, $path, $body, $contentType, $headers = [])` does the same for any method. The body travels through the pipeline as on a server: middleware such as `JsonBodyMiddleware` parses it when the pipeline has it, a JSON object or list also fills `$_POST`, and a form-urlencoded body fills `$_POST` as PHP does. The action reads the bytes with `Request::rawBody()` ([Requests](requests.md#the-raw-body)), since `php://input` is empty in tests.
+
+```php
+<?php
+// test/Http/WebhookTest.php
+use Taphra\Testing\HttpTestCase;
+
+class WebhookTest extends HttpTestCase
+{
+    public function testASignedEventIsAccepted(): void
+    {
+        $payload = '{"event":"invoice.paid","id":"evt_1"}';
+        $this->postRaw('/webhooks/billing', $payload, 'application/json', [
+            'X-Signature' => hash_hmac('sha256', $payload, 'test-secret'),
+        ])->assertOk();
+    }
+
+    public function testATamperedBodyIsRefused(): void
+    {
+        $payload = '{"event":"invoice.paid","id":"evt_1"}';
+        $this->postRaw('/webhooks/billing', $payload . ' ', 'application/json', [
+            'X-Signature' => hash_hmac('sha256', $payload, 'test-secret'),
+        ])->assertUnauthorized();
+    }
+
+    public function testMalformedJsonIsABadRequest(): void
+    {
+        $payload = '{"event": ';
+        $this->postRaw('/webhooks/billing', $payload, 'application/json', [
+            'X-Signature' => hash_hmac('sha256', $payload, 'test-secret'),
+        ])->assertStatus(400);
+    }
+}
+```
+
+The webhook action is the one in [Requests](requests.md#the-raw-body), routed as `POST /webhooks/billing`, with `WEBHOOK_SECRET=test-secret` set for the tests (`<env name="WEBHOOK_SECRET" value="test-secret"/>` in `phpunit.xml`).
 
 ## A database for tests
 

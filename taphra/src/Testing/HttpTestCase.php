@@ -203,6 +203,74 @@ abstract class HttpTestCase extends TestCase
         array  $headers = [],
         bool   $asJson  = false
     ): TestResponse {
+        if ($asJson) {
+            return $this->send($method, $path, $headers, [], $body !== [] ? (string) json_encode($body) : null);
+        }
+        return $this->send($method, $path, $headers, $body, null);
+    }
+
+    /**
+     * Dispatch a request with a raw body and its Content-Type, as a client
+     * sends it: a webhook's signed payload, XML, a JSON list, malformed JSON.
+     * The body is the PSR-7 request's body, as the client sent it, and the
+     * pipeline handles it as on a server: JsonBodyMiddleware or
+     * RequestBodyMiddleware parse it when the pipeline has them, and a JSON
+     * object or list also fills $_POST. A form-urlencoded body fills $_POST
+     * and the parsed body, as PHP does. An action reads the raw body with
+     * Taphra\Request::rawBody() (php://input is empty in tests).
+     *
+     *   $this->sendRaw('PUT', '/api/feed', '<feed/>', 'application/xml');
+     *
+     * @param string $method       HTTP method (POST, PUT, PATCH, ...).
+     * @param string $path         Request URI path, with an optional query string.
+     * @param string $body         The body, byte for byte.
+     * @param string $contentType  The Content-Type header, e.g. 'application/json'.
+     * @param array  $headers      Other request headers (a Content-Type here is replaced by $contentType).
+     * @return TestResponse
+     */
+    public function sendRaw(string $method, string $path, string $body, string $contentType, array $headers = []): TestResponse
+    {
+        foreach (array_keys($headers) as $name) {
+            if (strcasecmp((string) $name, 'Content-Type') === 0) {
+                unset($headers[$name]);
+            }
+        }
+        $headers['Content-Type'] = $contentType;
+        $form = [];
+        if (stripos($contentType, 'application/x-www-form-urlencoded') === 0) {
+            parse_str($body, $form);
+        }
+        return $this->send($method, $path, $headers, $form, $body);
+    }
+
+    /**
+     * Dispatch a POST request with a raw body and its Content-Type (see sendRaw()):
+     *
+     *   $this->postRaw('/webhooks/stripe', $payload, 'application/json', ['Stripe-Signature' => $signature]);
+     *
+     * @param string $path         Request URI path, with an optional query string.
+     * @param string $body         The body, byte for byte.
+     * @param string $contentType  The Content-Type header, e.g. 'application/json'.
+     * @param array  $headers      Other request headers.
+     * @return TestResponse
+     */
+    public function postRaw(string $path, string $body, string $contentType, array $headers = []): TestResponse
+    {
+        return $this->sendRaw('POST', $path, $body, $contentType, $headers);
+    }
+
+    /**
+     * Build the PSR-7 request, set the superglobals, run the pipeline and
+     * return the response (see dispatch() for what is set and restored).
+     *
+     * @param string      $method   HTTP method.
+     * @param string      $path     Request URI path, with an optional query string.
+     * @param array       $headers  Request headers.
+     * @param array       $form     Form fields: $_POST and, when not empty, the parsed body.
+     * @param string|null $raw      The body stream's content; null for no body.
+     */
+    private function send(string $method, string $path, array $headers, array $form, ?string $raw): TestResponse
+    {
         // ── Save superglobal state ────────────────────────────────────────────
         $prevMethod  = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         $prevPost    = $_POST;
@@ -217,12 +285,7 @@ abstract class HttpTestCase extends TestCase
 
             // ── Superglobals — Taphra\Request reads these directly ───────────
             $_SERVER['REQUEST_METHOD'] = strtoupper($method);
-
-            if ($asJson) {
-                $_POST = [];
-            } else {
-                $_POST = $body;
-            }
+            $_POST = $form;
 
             // Strip query string from path for superglobal $_GET
             $pathOnly = (string) parse_url($path, PHP_URL_PATH);
@@ -257,12 +320,11 @@ abstract class HttpTestCase extends TestCase
 
             $request = $request->withQueryParams($queryParams);
 
-            if ($asJson && !empty($body)) {
-                $jsonBody = json_encode($body);
-                $stream   = $factory->createStream($jsonBody);
-                $request  = $request->withBody($stream);
-            } elseif (!empty($body)) {
-                $request = $request->withParsedBody($body);
+            if ($raw !== null && $raw !== '') {
+                $request = $request->withBody($factory->createStream($raw));
+            }
+            if ($form !== []) {
+                $request = $request->withParsedBody($form);
             }
 
             // ── Dispatch ──────────────────────────────────────────────────────

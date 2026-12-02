@@ -67,10 +67,28 @@ PHP fills `$_POST` only for form submissions. With the skeleton's default `index
 
 ```php
 // in a controller action
-$data = json_decode((string) file_get_contents('php://input'), true) ?? [];
+$data = json_decode(\Taphra\Request::rawBody(), true) ?? [];
 ```
 
 With a PSR-15 pipeline in `index.php` ([Routing](routing.md#a-middleware-pipeline-for-every-request)), `RequestBodyMiddleware` parses JSON and form bodies and the dispatcher copies the result into `$_POST`, so `Request::input()` sees JSON fields too.
+
+### The raw body
+
+`Request::rawBody()` returns the body as the client sent it, byte for byte: what a webhook's signature is computed over, an XML document, a JSON text before decoding. On the PSR-15 entry it is the body of the PSR-7 request being dispatched, so an in-process test can send it ([Testing](testing.md#raw-bodies-webhooks-and-xml)); on the default entry it is `php://input`.
+
+```php
+// in a RestController action receiving a signed webhook
+$payload  = \Taphra\Request::rawBody();
+$expected = hash_hmac('sha256', $payload, (string) getenv('WEBHOOK_SECRET'));
+if (!hash_equals($expected, (string) \Taphra\Request::server('HTTP_X_SIGNATURE', ''))) {
+    return $this->apiError(401, 'Bad signature');
+}
+$event = json_decode($payload, true);
+if (!is_array($event)) {
+    return $this->apiError(400, 'The body is not JSON');
+}
+return $this->json(['received' => $event['event'] ?? null]);
+```
 
 ## Uploaded files
 
