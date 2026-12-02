@@ -20,7 +20,7 @@ class ScheduleResetFixGoalsModule
  * add to the process-wide schedule (Schedule::getInstance()), so a test of a
  * module's schedule() method could not start from an empty schedule or keep
  * its tasks from leaking into the next test, short of reflection.
- * Schedule::reset() (internal, for tests) forgets that schedule.
+ * Schedule::reset() (public API from 1.1.0) forgets that schedule.
  */
 #[Group('unit')]
 class ScheduleResetFixTest extends TestCase
