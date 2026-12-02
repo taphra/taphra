@@ -437,8 +437,8 @@ class Controller extends TaphraObject {
    * Set a response header, for the response of this action on every entry:
    * the native header() of the web server, and the PSR-7 response of the
    * PSR-15 pipeline, which HttpTestCase reads (where header() alone is not
-   * seen, as the CLI sends no headers). A second call with the same name
-   * replaces the value.
+   * seen, as the CLI sends no headers). A second call with the same name,
+   * in any letter case, replaces the value: the last value set is sent.
    *
    *   $this->header('Cache-Control', 'no-store');
    *   $this->header('HX-Trigger', 'saved');

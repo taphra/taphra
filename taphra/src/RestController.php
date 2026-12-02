@@ -64,9 +64,19 @@ class RestController extends Controller
      * Emit a response header the way an action does: in the collector for
      * the PSR-7 response and through the native header() for web SAPI. Used
      * to send a cached response's headers again.
+     *
+     * Header names are case-insensitive, as for header(): a value set under
+     * another spelling of the name (x-probe after X-Probe) replaces it, so
+     * the last value set is the one the response gets, under the spelling
+     * of that last call.
      */
     public static function emitHeader(string $name, string $value): void
     {
+        foreach (array_keys(self::$pendingHeaders) as $existing) {
+            if (strcasecmp((string) $existing, $name) === 0) {
+                unset(self::$pendingHeaders[$existing]);
+            }
+        }
         self::$pendingHeaders[$name] = $value;
         header($name . ': ' . $value);
     }

@@ -150,11 +150,13 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
         // Also drain headers_list() for headers emitted outside RestController (legacy code).
         $psrResponse = $this->factory->createResponse($statusCode)->withBody($stream);
 
+        // The collector keeps one entry per header name, whatever its case
+        // (RestController::emitHeader()), so the last value set wins.
         $pending = class_exists(\Taphra\RestController::class, false)
             ? \Taphra\RestController::flushPendingHeaders()
             : [];
         foreach ($pending as $name => $value) {
-            $psrResponse = $psrResponse->withHeader($name, $value);
+            $psrResponse = $psrResponse->withHeader((string) $name, $value);
         }
 
         // Also capture headers set via the native header() call (web SAPI only;

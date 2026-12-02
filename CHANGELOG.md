@@ -25,6 +25,7 @@ A minor release with no breaking change; see the [upgrade note](docs/upgrade/1.0
 
 ### Fixed
 
+- A response header set several times with different letter cases (`X-Probe`, then `x-probe`, then `X-Probe`) reaches the PSR-7 response with the last value set, as with PHP's `header()`; the header collector of `RestController::header()`, `RestController::emitHeader()` and `Controller::header()` kept one entry per spelling, so an older value could win. (#11)
 - `SchemaBuilder::addForeignKey()` on SQL Server sends `NO ACTION` for `RESTRICT`, its default, which SQL Server does not accept; it used to fail there unless both actions were given. (#9)
 
 ## [1.0.2] - 2026-12-02
