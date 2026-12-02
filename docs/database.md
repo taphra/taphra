@@ -171,7 +171,7 @@ dev:
       pragma.foreign_keys: "ON"
 ```
 
-Any `pragma.<name>` key of an SQLite connection's `extra` runs `PRAGMA <name> = <value>` the same way. MySQL (InnoDB), PostgreSQL and SQL Server always enforce foreign keys.
+Any `pragma.<name>` key of an SQLite connection's `extra` runs `PRAGMA <name> = <value>` the same way. MySQL (InnoDB), PostgreSQL and SQL Server enforce foreign keys by default.
 
 ### Where the migration state lives
 
