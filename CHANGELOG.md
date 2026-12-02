@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - An UPDATE given a list of rows (one run per row) binds the WHERE values on every run on PostgreSQL, SQLite, MySQL and SQL Server. Only the SET values were bound, so a bound condition failed with a parameter count error (PostgreSQL) or matched no row (SQLite). (#16)
 - `DataStore::save($data)` with an array serialises the casts and sets the `Timestamps` columns, as saving the active record does: the array goes through `beforeSave()`, where the hooks see it in `$this->activeRecord`, and the loaded active record is no longer changed by it. (#15)
 - A test can start from an empty schedule: `Schedule::reset()` forgets the process-wide schedule that `Schedule::command()` and `Schedule::call()` add to, so a module's `schedule()` method can be tested on its own (see the [scheduler guide](docs/scheduler.md#running-the-scheduler)). It is marked internal in 1.0. (#22)
+- The routing guide and the docblock of `Router::getRoutes()` say what it returns: each pattern is the regular expression the router matches, with escaped slashes and expanded named parameters (`\/p\/([^\/]+)\/connectors`), and `str_replace('\/', '/', $pattern)` gives the form `route:list` prints. The return value is unchanged. (#21)
 
 ### Changed
 

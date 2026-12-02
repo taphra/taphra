@@ -523,9 +523,21 @@ class Router extends TaphraObject
     }
 
     /**
-     * Return all registered routes (for route:list CLI command).
+     * Return all registered routes, as the router stores them (#21).
      *
-     * @return array  [ ['method'=>'GET','pattern'=>'/users','target'=>'users/index'], ... ]
+     * One entry per route: the `all:` routes first (method 'ALL'), then each
+     * HTTP method's routes in the order they were added. 'pattern' is the
+     * regular expression the router matches against the request path, not
+     * the path as written in routes.yml: every slash is escaped (`\/`) and a
+     * named parameter is replaced by its expression, so `/posts/{id:\d+}` is
+     * `\/posts\/(\d+)` and `/p/{project}/connectors` (or `/p/:project/connectors`)
+     * is `\/p\/([^\/]+)\/connectors`. `str_replace('\/', '/', $pattern)` gives
+     * the form `php taphra route:list` prints (`/p/([^/]+)/connectors`).
+     * 'target' is the controller/action, with a `/%1`, `/%2`... placeholder
+     * appended for each named parameter when the route did not place them.
+     *
+     * @return array<int, array{method: string, pattern: string, target: mixed}>
+     *               [ ['method' => 'GET', 'pattern' => '\/users\/([^\/]+)', 'target' => 'users/show/%1'], ... ]
      */
     public function getRoutes(): array
     {

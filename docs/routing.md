@@ -136,6 +136,8 @@ With these routes, `GET /posts/7` runs `show(7)`, `GET /posts/abc` answers 404 (
 
 `php taphra route:list` prints the routes the router serves.
 
+In code, `Router::getInstance()->getRoutes()` returns the same list, one entry per route with its `method` (`ALL` for the `all:` section), `pattern` and `target`. The pattern is the regular expression the router matches, not the path as written: every slash is escaped and a named parameter is replaced by its expression, so `/posts/{id:\d+}` is `\/posts\/(\d+)` and `/tags/{slug}` is `\/tags\/([^\/]+)`. `str_replace('\/', '/', $route['pattern'])` gives the form `route:list` prints (`/tags/([^/]+)`). A target without `%1`, `%2`... placeholders gets one for each named parameter, so `post/show` becomes `post/show/%1`.
+
 ## HTTP methods and 405
 
 - A request whose path matches a declared route for other methods only gets `405 Method Not Allowed` with an `Allow` header: `DELETE /posts` answers 405 with `Allow: GET, POST`.
