@@ -122,16 +122,19 @@ class MysqlAdapter extends SqlAdapter {
   }
 
   /**
+   * Build the UPDATE of the rows matching $selector, with the values bound,
+   * in "sqlWithParams" and "values".
    *
-   * the mysql implementation of getUpdateStatement..
-   *
-   * Returns parameterized sql in "sqlWithParams" in case of multiple rows
-   * and in "sql" in the case of one row.
+   * $data is one row (column => value) or a list of rows. A list gives one
+   * statement that runs once per row ("multi" => true): "values" then holds
+   * one value list per run, the row's SET values followed by the WHERE
+   * values, so every run binds the selector's values too (#16).
    *
    * @param string $table
-   * @param array $data
-   * @param Mixed $selector (Criteria object | string | array)
-   *
+   * @param array $data      One row, or a list of rows.
+   * @param Mixed $selector  The WHERE condition (Criteria object | string | array).
+   * @return array{sqlWithParams: string, values: array, multi?: bool}
+   * @throws DbException When the rows have no column names, or the selector is empty.
    */
   function getUpdateStatement($table,$data,$selector) {
     $ret = array();
@@ -145,19 +148,20 @@ class MysqlAdapter extends SqlAdapter {
       if (isset($data[0][0])) {
         throw new DbException("Database Error", "Could not find fields to update in supplied data");
       } else {
-        //multiple statements
+        // One statement, run once per row: each run binds the row's SET
+        // values, then the WHERE values.
         $ret = array();
         $fieldList = array_keys($data[0]);
         foreach ($data as $row) {
-          $valueList[] = $this->normaliseRow($row);
+          $valueList[] = array_merge($this->normaliseRow($row), $sr['values']);
         }
         $updateLine = array();
         foreach ($row as $k=>$v) {
           $updateLine[] = $this->quoteDataColumn($k) . "=?";
         }
         $ret["sqlWithParams"] = $sql . implode(",",$updateLine) . " WHERE " . $sr['sql'];
-        $ret["values"] = $valueList;  // multi-row: where values appended per-execution by executeStatement
-        $ret["multi"]  = true;  // one value-list per row
+        $ret["values"] = $valueList;  // one value list per run: SET values, then WHERE values
+        $ret["multi"]  = true;
         return $ret;
       }
     }

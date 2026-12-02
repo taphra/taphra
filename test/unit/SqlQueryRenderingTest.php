@@ -186,7 +186,8 @@ class SqlQueryRenderingTest extends TestCase
         foreach (['pg' => $this->pgConnection(), 'mysql' => $this->mysqlConnection(), 'mssql' => $this->mssqlConnection()] as $label => $conn) {
             $multi = $this->query()->update('t', [['a' => 1], ['a' => 2]], new \Taphra\Criteria('id', '=', 1))->toString($conn);
             $this->assertTrue($multi['multi'] ?? false, "$label multi-row UPDATE carries multi=true");
-            $this->assertSame([[1], [2]], $multi['values'], $label);
+            // One value list per run: the row's SET values, then the WHERE value (#16).
+            $this->assertSame([[1, 1], [2, 1]], $multi['values'], $label);
 
             $single = $this->query()->update('t', ['a' => ['x' => 1]], new \Taphra\Criteria('id', '=', 1))->toString($conn);
             $this->assertArrayNotHasKey('multi', $single, "$label single-row UPDATE has no multi flag");
