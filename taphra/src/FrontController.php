@@ -440,12 +440,14 @@ class FrontController extends TaphraObject
      *   - `afterRender()` hook + optional cache store
      *   - `afterAction()` hook + final output flush
      *
-     * A $module with a backslash is a controller's full class name, as a
-     * package route (Router::addPackageRoutes()) or a route target written
-     * that way gives it: 'Acme\Blog\Controllers\PostController'. The class
-     * must extend Taphra\Controller. A request path never holds a backslash
-     * (RoutePath turns it into a slash), so only a declared route names a
-     * class this way, never the /controller/action convention.
+     * A $module with a backslash that the app's own lookup does not find
+     * (APP_NAMESPACE\Controllers\<Module>Controller, then <Module>Controller,
+     * as before 1.1) is a controller's full class name, as a package route
+     * (Router::addPackageRoutes()) or a route target written that way gives
+     * it: 'Acme\Blog\Controllers\PostController'. That class must extend
+     * Taphra\Controller. A request path never holds a backslash (RoutePath
+     * turns it into a slash), so only a declared route names a class this
+     * way, never the /controller/action convention.
      *
      * @param  string $module  Controller base name (e.g. 'users' → UserController), or a full class name.
      * @param  string $action  Action method name.
@@ -461,7 +463,11 @@ class FrontController extends TaphraObject
             ? $ns . '\\Controllers\\' . $controllerName . 'Controller'
             : $controllerName . 'Controller';
 
-        if (str_contains($module, '\\')) {
+        // A name with a backslash that the app's controller lookup below does
+        // not find (as 'admin\user' finds App\Controllers\Admin\UserController)
+        // is a full class name.
+        if (str_contains($module, '\\') && !class_exists($className)
+            && !($ns !== '' && class_exists($controllerName . 'Controller'))) {
             $className      = self::controllerClass($module);
             $controllerName = $className;
         } elseif (strpos($controllerName, '.') === false) {

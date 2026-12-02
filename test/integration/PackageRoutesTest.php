@@ -79,6 +79,9 @@ class PackageRoutesTest extends HttpTestCase
         $router->addRoute('GET', '/pr-shared-later', 'packageroutesapp/index');
         // An app route may name any controller by its full class name.
         $router->addRoute('GET', '/pr-fqcn', 'Acme\\Blog\\Controllers\\PostController/show/42');
+        // A target with a backslash that the app's lookup finds keeps working as before 1.1.
+        require_once dirname(__DIR__) . '/fixtures/packages/app-subnamespace/SubController.php';
+        $router->addRoute('GET', '/pr-subnamespace', 'pr\\sub/index');
         $router->addRoute('GET', '/pr-not-a-controller', '\\ArrayObject/count');
     }
 
@@ -134,6 +137,11 @@ class PackageRoutesTest extends HttpTestCase
     {
         $this->get('/Acme%5CBlog%5CControllers%5CPost/index')->assertNotFound()->assertDontSee('blog index');
         $this->get('/Acme%5CBlog%5CControllers%5CPostController/index')->assertNotFound()->assertDontSee('blog index');
+    }
+
+    public function testABackslashTargetTheAppFindsResolvesAsBefore(): void
+    {
+        $this->get('/pr-subnamespace')->assertOk()->assertBodyEquals('app sub-namespace controller');
     }
 
     public function testARouteTargetCanNameAControllerByItsFullClassName(): void
