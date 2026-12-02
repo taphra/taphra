@@ -98,6 +98,34 @@ use Taphra\Schedule;
 $ran = Schedule::getInstance()->runDue();   // the number of tasks that ran
 ```
 
+`Schedule::command()` and `Schedule::call()` always add to this one schedule of the process, also inside a `schedule(Schedule $schedule)` method that is given an instance. A test that defines tasks should call `Schedule::reset()` in `setUp()` and `tearDown()`: each test then starts from an empty schedule and leaves no task behind. `reset()` is meant for tests; in 1.0 it is marked internal, so it is not yet covered by the backward-compatibility promise.
+
+```php
+use PHPUnit\Framework\TestCase;
+use Taphra\Schedule;
+
+final class GoalsScheduleTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        Schedule::reset();
+    }
+
+    protected function tearDown(): void
+    {
+        Schedule::reset();
+    }
+
+    public function testGoalsAreSyncedEveryHour(): void
+    {
+        \App\Lib\Goals::schedule(Schedule::getInstance());
+
+        $tasks = Schedule::getInstance()->getTasks();
+        $this->assertSame('0 * * * *', $tasks[0]['expression']);
+    }
+}
+```
+
 ## Long tasks and overlapping runs
 
 The scheduler does not check whether the previous run of a task is still going. A task that can take longer than its interval should take a [lock](cache.md#locks), so that a second copy started by the next cron minute steps aside:
