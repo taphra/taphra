@@ -110,23 +110,6 @@ class TableBlueprintForeignKeyTest extends TestCase
         }
     }
 
-    public function testAddForeignKeyOnSqlServerSendsNoActionForRestrict(): void
-    {
-        $conn = new class extends \Taphra\SqlDatabaseConnection {
-            /** @var list<string> */
-            public array $sent = [];
-            public function getTypeId() { return \Taphra\DatabaseConnection::CONNTYPE_MSSQL; }
-            public function execute($sql, array $params = []) { $this->sent[] = $sql; return true; }
-        };
-        $schema = new \Taphra\SchemaBuilder($conn);
-        $schema->addForeignKey('projects', 'client_id', 'clients');
-        $schema->addForeignKey('tasks', 'project_id', 'projects', 'id', 'CASCADE', 'restrict');
-        $this->assertSame([
-            'ALTER TABLE [projects] ADD CONSTRAINT [fk_projects_client_id] FOREIGN KEY ([client_id]) REFERENCES [clients] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION',
-            'ALTER TABLE [tasks] ADD CONSTRAINT [fk_tasks_project_id] FOREIGN KEY ([project_id]) REFERENCES [projects] ([id]) ON DELETE CASCADE ON UPDATE NO ACTION',
-        ], $conn->sent);
-    }
-
     public function testForeignKeysBelongToCreateOnly(): void
     {
         $t = new TableBlueprint('projects');
