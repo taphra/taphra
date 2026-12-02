@@ -24,6 +24,9 @@ namespace Taphra;
  *       public function authorize(): bool {
  *           return Auth::check();     // only authenticated users
  *       }
+ *       public function attributes(): array {
+ *           return ['email' => 'email address'];   // "The email address must be ..."
+ *       }
  *   }
  *
  * ## Using in a controller
@@ -90,6 +93,26 @@ abstract class FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Readable names of the fields for the error messages, input name =>
+     * name (see Validator::attributes()). Override it to name fields:
+     *
+     *   public function attributes(): array
+     *   {
+     *       return ['rate_limit_per_minute' => 'rate limit'];
+     *   }
+     *
+     * "The rate limit must be at least 1." instead of "The
+     * rate_limit_per_minute must be at least 1.". errors() stays keyed by
+     * the input name. The default names no field.
+     *
+     * @return array<string, string>
+     */
+    public function attributes(): array
+    {
+        return [];
     }
 
     // -------------------------------------------------------------------------
@@ -216,7 +239,7 @@ abstract class FormRequest
     private function validator(): Validator
     {
         if ($this->validator === null) {
-            $this->validator = Validator::make($this->data, $this->rules())->validate();
+            $this->validator = Validator::make($this->data, $this->rules())->attributes($this->attributes())->validate();
         }
         return $this->validator;
     }

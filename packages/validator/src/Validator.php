@@ -28,6 +28,11 @@ namespace Taphra;
  *       return ($value % 2 === 0);
  *   }, ':field must be an even number');
  *
+ * Readable field names in the messages:
+ *   Validator::make($input, ['rate_limit_per_minute' => 'required|integer|min:1'])
+ *       ->attributes(['rate_limit_per_minute' => 'rate limit']);
+ *   // "The rate limit must be at least 1." (errors() stays keyed by the input name)
+ *
  * ── The unique rule ───────────────────────────────────────────────────────────
  *
  *   'email' => 'unique:connection_name,table,column'
@@ -87,6 +92,9 @@ class Validator
     /** @var bool Whether validate() has been called */
     private $validated = false;
 
+    /** @var array<string, string> Readable names of the fields for the messages, from attributes() */
+    private $attributes = [];
+
     /** @var array<string, callable> Custom rule callbacks registered via extend() */
     private static $customRules = [];
 
@@ -119,6 +127,43 @@ class Validator
         $v->data  = $data;
         $v->rules = $rules;
         return $v;
+    }
+
+    /**
+     * Give fields readable names for the error messages: each message that
+     * names a field (the built-in ones, `required` and the :field of a rule
+     * added with extend()) uses its name from here instead of the input name.
+     * Fields left out keep their input name. errors() is still keyed by the
+     * input name, and custom rule callbacks still receive the input name.
+     *
+     *   Validator::make($input, ['rate_limit_per_minute' => 'required|integer|min:1'])
+     *       ->attributes(['rate_limit_per_minute' => 'rate limit']);
+     *   // The rate limit must be at least 1.
+     *
+     * A later call adds to the names of an earlier one. Called after the
+     * validation ran, the messages are made again on the next errors(),
+     * fails() or passes().
+     *
+     * @param  array<string, string> $names  Input name => readable name.
+     * @return $this
+     * @throws \InvalidArgumentException  When a name is not a string.
+     */
+    public function attributes(array $names): self
+    {
+        foreach ($names as $field => $name) {
+            if (!is_string($name)) {
+                throw new \InvalidArgumentException("attributes(): the name of the field '{$field}' must be a string.");
+            }
+            $this->attributes[(string) $field] = $name;
+        }
+        $this->validated = false;
+        return $this;
+    }
+
+    /** The name of $field in the messages: its name from attributes(), else the input name. */
+    private function label(string $field): string
+    {
+        return $this->attributes[$field] ?? $field;
     }
 
     // -------------------------------------------------------------------------
@@ -278,7 +323,7 @@ class Validator
     {
         $present = $value !== null && $value !== '' && $value !== [];
         if (!$present) {
-            $this->errors[$field][] = "The {$field} field is required.";
+            $this->errors[$field][] = "The {$this->label($field)} field is required.";
         }
         return $present;
     }
@@ -550,40 +595,42 @@ class Validator
     /**
      * Add the message for a failed rule: the built-in text, else the custom
      * message from extend() with :field and :param0, :param1 ... filled in,
-     * else a generic "is invalid". Messages are not HTML-escaped.
+     * else a generic "is invalid". The field is named as attributes() says,
+     * else by its input name. Messages are not HTML-escaped.
      *
      * @param list<string> $params
      */
     private function addError(string $field, string $rule, array $params): void
     {
+        $name = $this->label($field);
         switch ($rule) {
-            case 'email':       $this->errors[$field][] = "The {$field} must be a valid email address."; return;
-            case 'integer':     $this->errors[$field][] = "The {$field} must be an integer."; return;
-            case 'numeric':     $this->errors[$field][] = "The {$field} must be a number."; return;
-            case 'boolean':     $this->errors[$field][] = "The {$field} must be true or false."; return;
-            case 'url':         $this->errors[$field][] = "The {$field} must be a valid URL."; return;
-            case 'alpha':       $this->errors[$field][] = "The {$field} may only contain letters."; return;
-            case 'alpha_num':   $this->errors[$field][] = "The {$field} may only contain letters and numbers."; return;
-            case 'json':        $this->errors[$field][] = "The {$field} must be a valid JSON string."; return;
-            case 'date':        $this->errors[$field][] = "The {$field} must be a valid date."; return;
-            case 'string':      $this->errors[$field][] = "The {$field} must be text."; return;
-            case 'min':         $this->errors[$field][] = "The {$field} must be at least " . ($params[0] ?? '?') . "."; return;
-            case 'max':         $this->errors[$field][] = "The {$field} may not be greater than " . ($params[0] ?? '?') . "."; return;
-            case 'min_digits':  $this->errors[$field][] = "The {$field} must have at least " . ($params[0] ?? '?') . " digits."; return;
-            case 'max_digits':  $this->errors[$field][] = "The {$field} may not have more than " . ($params[0] ?? '?') . " digits."; return;
-            case 'in':          $this->errors[$field][] = "The selected {$field} is invalid."; return;
-            case 'not_in':      $this->errors[$field][] = "The selected {$field} is invalid."; return;
-            case 'regex':       $this->errors[$field][] = "The {$field} format is invalid."; return;
-            case 'confirmed':   $this->errors[$field][] = "The {$field} confirmation does not match."; return;
-            case 'starts_with': $this->errors[$field][] = "The {$field} must start with " . ($params[0] ?? '?') . "."; return;
-            case 'ends_with':   $this->errors[$field][] = "The {$field} must end with " . ($params[0] ?? '?') . "."; return;
-            case 'unique':      $this->errors[$field][] = "The {$field} has already been taken."; return;
-            case 'phone':       $this->errors[$field][] = "The {$field} must be a valid phone number."; return;
-            case 'domain':      $this->errors[$field][] = "The {$field} must be a valid domain name."; return;
+            case 'email':       $this->errors[$field][] = "The {$name} must be a valid email address."; return;
+            case 'integer':     $this->errors[$field][] = "The {$name} must be an integer."; return;
+            case 'numeric':     $this->errors[$field][] = "The {$name} must be a number."; return;
+            case 'boolean':     $this->errors[$field][] = "The {$name} must be true or false."; return;
+            case 'url':         $this->errors[$field][] = "The {$name} must be a valid URL."; return;
+            case 'alpha':       $this->errors[$field][] = "The {$name} may only contain letters."; return;
+            case 'alpha_num':   $this->errors[$field][] = "The {$name} may only contain letters and numbers."; return;
+            case 'json':        $this->errors[$field][] = "The {$name} must be a valid JSON string."; return;
+            case 'date':        $this->errors[$field][] = "The {$name} must be a valid date."; return;
+            case 'string':      $this->errors[$field][] = "The {$name} must be text."; return;
+            case 'min':         $this->errors[$field][] = "The {$name} must be at least " . ($params[0] ?? '?') . "."; return;
+            case 'max':         $this->errors[$field][] = "The {$name} may not be greater than " . ($params[0] ?? '?') . "."; return;
+            case 'min_digits':  $this->errors[$field][] = "The {$name} must have at least " . ($params[0] ?? '?') . " digits."; return;
+            case 'max_digits':  $this->errors[$field][] = "The {$name} may not have more than " . ($params[0] ?? '?') . " digits."; return;
+            case 'in':          $this->errors[$field][] = "The selected {$name} is invalid."; return;
+            case 'not_in':      $this->errors[$field][] = "The selected {$name} is invalid."; return;
+            case 'regex':       $this->errors[$field][] = "The {$name} format is invalid."; return;
+            case 'confirmed':   $this->errors[$field][] = "The {$name} confirmation does not match."; return;
+            case 'starts_with': $this->errors[$field][] = "The {$name} must start with " . ($params[0] ?? '?') . "."; return;
+            case 'ends_with':   $this->errors[$field][] = "The {$name} must end with " . ($params[0] ?? '?') . "."; return;
+            case 'unique':      $this->errors[$field][] = "The {$name} has already been taken."; return;
+            case 'phone':       $this->errors[$field][] = "The {$name} must be a valid phone number."; return;
+            case 'domain':      $this->errors[$field][] = "The {$name} must be a valid domain name."; return;
         }
 
         if (isset(self::$customMessages[$rule])) {
-            $msg = str_replace(':field', $field, self::$customMessages[$rule]);
+            $msg = str_replace(':field', $name, self::$customMessages[$rule]);
             foreach ($params as $i => $p) {
                 $msg = str_replace(":param{$i}", $p, $msg);
             }
@@ -591,6 +638,6 @@ class Validator
             return;
         }
 
-        $this->errors[$field][] = "The {$field} is invalid.";
+        $this->errors[$field][] = "The {$name} is invalid.";
     }
 }
