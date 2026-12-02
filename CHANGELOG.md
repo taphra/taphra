@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A view variable passed to an element is escaped once: the element used to escape the already escaped string again, so `O'Brien & Co` showed as `O&#039;Brien &amp; Co`. Every other string an element receives is still escaped. (#5)
 - An UPDATE given a list of rows (one run per row) binds the WHERE values on every run on PostgreSQL, SQLite, MySQL and SQL Server. Only the SET values were bound, so a bound condition failed with a parameter count error (PostgreSQL) or matched no row (SQLite). (#16)
+- `DataStore::save($data)` with an array serialises the casts and sets the `Timestamps` columns, as saving the active record does: the array goes through `beforeSave()`, where the hooks see it in `$this->activeRecord`, and the loaded active record is no longer changed by it. (#15)
 
 ### Changed
 

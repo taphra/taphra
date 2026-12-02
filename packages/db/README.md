@@ -253,7 +253,8 @@ $post = PostDataStore::create([
 ]);
 echo $post['id'], ' ', $post->title, ' ', $post['created_at'];
 
-// insert() and save() take an array and return the new primary key.
+// insert() and save() take an array and return the new primary key. save() runs
+// the beforeSave() hooks (casts, Timestamps); insert() does not.
 $ds = new PostDataStore();
 $id = $ds->insert(['user_id' => $bob['id'], 'title' => 'Second', 'status' => 'draft']);
 $id = $ds->save(['user_id' => $bob['id'], 'title' => 'Third', 'status' => 'published']);
