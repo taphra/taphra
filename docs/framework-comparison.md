@@ -36,7 +36,7 @@ Taphra is a small full-stack framework that ships an AI layer and an MCP server 
 | Login and auth | Session and JWT, TOTP, policies (built in) | Auth guards, starter kits (built in) | Security bundle (built in) | Shield (official package) | None |
 | Background jobs | Queues: Redis, database, Beanstalkd (built in) | Queues (built in) | Messenger (built in) | CodeIgniter Queue (official package) | None |
 | Real-time push | Server-Sent Events (no WebSockets) (built in) | Reverb (WebSockets) (official package) | Mercure (server push) (official package) | None | None |
-| Admin panel | Planned for 1.1 | Nova (paid) (official package) | EasyAdmin (community) | None | None |
+| Admin panel | Planned for 1.2 | Nova (paid) (official package) | EasyAdmin (community) | None | None |
 | OpenAPI from code | route:openapi (built in) | Scramble (community) | NelmioApiDocBundle (community) | swagger-php (community) | swagger-php (community) |
 | LLM providers and agents | Anthropic, OpenAI, Ollama, agent loop (built in) | Laravel AI SDK (official package) | Symfony AI (beta) (official package) | Neuron AI (community) | Neuron AI (community) |
 | MCP server | stdio and Streamable HTTP (built in) | Laravel MCP (official package) | MCP bundle (beta) (official package) | MCP PHP SDK (community) | MCP PHP SDK (community) |
@@ -85,7 +85,7 @@ Taphra is a small full-stack framework that ships an AI layer and an MCP server 
 | Login and auth | Session and JWT, TOTP, policies (built in) | Authentication generator (built in) | django.contrib.auth (built in) | Security utilities only (built in) | @nestjs/authentication (official package) |
 | Background jobs | Queues: Redis, database, Beanstalkd (built in) | Active Job, Solid Queue (built in) | Tasks API, no worker (built in) | Background tasks, in-process (built in) | @nestjs/bullmq (official package) |
 | Real-time push | Server-Sent Events (no WebSockets) (built in) | Action Cable (built in) | Channels (official package) | WebSockets (built in) | WebSocket gateways (official package) |
-| Admin panel | Planned for 1.1 | ActiveAdmin (community) | Django admin (built in) | SQLAdmin (community) | AdminJS (community) |
+| Admin panel | Planned for 1.2 | ActiveAdmin (community) | Django admin (built in) | SQLAdmin (community) | AdminJS (community) |
 | OpenAPI from code | route:openapi (built in) | rswag (community) | drf-spectacular (community) | Automatic (built in) | @nestjs/swagger (official package) |
 | LLM providers and agents | Anthropic, OpenAI, Ollama, agent loop (built in) | RubyLLM (community) | LangChain (community) | LangChain (community) | @nestjs/ai (0.x) (official package) |
 | MCP server | stdio and Streamable HTTP (built in) | MCP Ruby SDK (community) | MCP Python SDK (community) | FastMCP (community) | @nestjs/mcp (0.x) (official package) |
@@ -98,7 +98,7 @@ Taphra is a small full-stack framework that ships an AI layer and an MCP server 
 - **Synchronous requests.** Under php-fpm a request holds a worker until it finishes, including a Server-Sent Events stream. FrankenPHP worker mode removes the per-request boot, not that constraint. There is no WebSocket server.
 - **The data layer is simpler than an ORM.** DataStores cover one-table CRUD, relations, eager loading, scopes and casts; complex object graphs are more work than with Eloquent or Doctrine.
 - **SQL Server** support is generated SQL covered by unit tests of that SQL, not tests against a running server. SQLite, PostgreSQL and MySQL/MariaDB are tested against real servers.
-- **No front-end kit.** Views are plain PHP templates and front-end builds are yours. A generated admin panel is planned for 1.1.
+- **No front-end kit.** Views are plain PHP templates and front-end builds are yours. A generated admin panel is planned for 1.2.
 - **The AI app builder** (`php taphra ai:build`) is a preview feature: it works, and its behaviour may still change in minor releases. See [AI builder](ai-builder.md).
 
 The [changelog](../CHANGELOG.md) lists the known limitations of each release.

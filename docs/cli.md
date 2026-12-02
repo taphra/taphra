@@ -52,7 +52,7 @@ php taphra migrate:status
 
 | Command | What it does |
 |---|---|
-| `migrate` (alias `migrate:up`) | Runs the pending migrations, or up to the migration `[id]`. `--dry-run` prints what would run, with the SQL, and changes nothing. |
+| `migrate` (alias `migrate:up`) | Runs the pending migrations, or up to the migration `[id]`. `--dry-run` prints what would run, with the SQL, and changes nothing. With more migration folders (packages, `paths` in `migrations.yml`), this and the other `migrate:*` commands cover all of them ([Database](database.md#migrations-from-more-folders)). |
 | `migrate:status` | Lists every migration as `Ran` or `Pending`. |
 | `migrate:rollback` | Rolls back the last migration. `--dry-run` previews. |
 | `migrate:down [id]` | Rolls back every migration after `[id]` (without an id, the last one); `migrate:down reset` rolls back all of them. `--dry-run` previews. |
@@ -95,7 +95,7 @@ Every generator writes into `app/` (tests into `test/`) and refuses to overwrite
 
 | Command | What it does |
 |---|---|
-| `route:list` | Prints the routes the router serves: the `all:` section, the method sections (`GET:`, `POST:` and so on), route groups and named routes. |
+| `route:list` | Prints the routes the router serves: the `all:` section, the method sections (`GET:`, `POST:` and so on), route groups, the routes added from PHP and by packages ([Routing](routing.md#routes-from-a-package)), and named routes. |
 | `route:openapi` | Writes an OpenAPI 3.0 description of the routes from the `@Api*` annotations on controller methods and the rules of their FormRequests. `-o, --output` (default `docs/openapi.yaml`), `-f, --format` (`yaml` or `json`), `--title`. See [REST APIs](rest-apis.md). |
 
 URLs of the form `/controller/action` work without a route; see [Routing](routing.md).

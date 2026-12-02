@@ -13,14 +13,14 @@ These guides cover Taphra 1.0 for PHP 8.2 and later, in the order you are likely
 
 ## Building an app
 
-3. [Routing and controllers](routing.md): `routes.yml`, named routes, route groups and middleware, controller actions and their helpers.
+3. [Routing and controllers](routing.md): `routes.yml`, named routes, route groups and middleware, routes from packages, controller actions and their helpers.
 4. [Views and helpers](views.md): templates, layouts, elements, escaping, forms and the HTML helpers.
 5. [Requests and validation](requests.md): reading input, uploads, the validator and form requests.
 6. [REST APIs](rest-apis.md): JSON controllers, CRUD controllers, API resources and OpenAPI output.
 
 ## Data
 
-7. [Database](database.md): connections, migrations, seeders and factories, transactions, and which query API to use.
+7. [Database](database.md): connections, migrations (from more than one folder), foreign keys, seeders and factories, transactions, and which query API to use.
 8. [DataStores](datastores.md): one class per table, the query builder, casts, relations, scopes, hooks and pagination.
 9. [SqlQuery](SqlQuery.md): the query builder for joins, sub-queries, CTEs, window functions, upserts and raw SQL with bindings.
 
@@ -52,10 +52,10 @@ These guides cover Taphra 1.0 for PHP 8.2 and later, in the order you are likely
 
 ## Testing and operations
 
-24. [Testing](testing.md): in-process HTTP tests, a database in tests and faking AI providers.
+24. [Testing](testing.md): in-process HTTP tests (JSON, HTML pages and redirects, raw bodies), a database in tests and faking AI providers.
 25. [Command line](cli.md): every `php taphra` command.
 26. [Deployment](deployment.md): php-fpm, FrankenPHP worker mode, `php taphra optimize`, workers and cron.
-27. [Upgrading](upgrading.md): the version policy, upgrade notes ([1.0.0 to 1.0.1](upgrade/1.0.0-1.0.1.md), [1.0.1 to 1.0.2](upgrade/1.0.1-1.0.2.md)) and moving from pre-release copies to 1.0.
+27. [Upgrading](upgrading.md): the version policy, upgrade notes ([1.0.0 to 1.0.1](upgrade/1.0.0-1.0.1.md), [1.0.1 to 1.0.2](upgrade/1.0.1-1.0.2.md), [1.0.2 to 1.1.0](upgrade/1.0.2-1.1.0.md)) and moving from pre-release copies to 1.0.
 
 ## Tutorials
 

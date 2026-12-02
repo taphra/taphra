@@ -41,6 +41,7 @@ The notes so far:
 
 - [1.0.0 to 1.0.1](upgrade/1.0.0-1.0.1.md): `execute()` counts the rows it changed, and `DatabaseConnection::load()` returns the DataStores' connection.
 - [1.0.1 to 1.0.2](upgrade/1.0.1-1.0.2.md): elements print a view variable once, `save($data)` runs the save hooks on the array, a cancelled save returns `false`, and new apps lock their dependencies for PHP 8.2.
+- [1.0.2 to 1.1.0](upgrade/1.0.2-1.1.0.md): packages ship routes, controllers and migrations; foreign keys in `create()`, SQLite included; `seeOther()` and `header()` for HTML controllers; readable field names in validation messages; raw bodies in tests; the PSR-15 entry boots the service providers.
 
 To upgrade:
 

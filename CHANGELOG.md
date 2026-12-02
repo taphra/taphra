@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+A minor release with no breaking change; see the [upgrade note](docs/upgrade/1.0.2-1.1.0.md) for the new features and the few behaviours a user may notice.
+
 ### Added
 
 - A Composer package can register its routes and controller namespace from its service provider with `Router::addPackageRoutes()`, served on both entries, in `route:list`, with frozen routes and in worker mode; the app's own routes keep priority, and a route target can name a controller by its full class name. (#18)
