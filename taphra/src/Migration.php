@@ -776,9 +776,10 @@ class Migration
             throw new MigrationMissingMigrationFileException('Migration ID: ' . self::migrationLabel($migration['source'], $migration['id']));
         }
 
-        $class = $this->classNameFromFilename($filename);
-        if (preg_match('/^\s*namespace\s+([A-Za-z_][A-Za-z0-9_\\\\]*)\s*;/m', (string) file_get_contents($fullPath), $m) === 1) {
-            $class = $m[1] . '\\' . $class;
+        $class     = $this->classNameFromFilename($filename);
+        $namespace = self::fileNamespace((string) file_get_contents($fullPath));
+        if ($namespace !== '') {
+            $class = $namespace . '\\' . $class;
         }
         if (class_exists($class, false)) {
             $declaredIn = (new \ReflectionClass($class))->getFileName();
@@ -798,6 +799,44 @@ class Migration
         }
 
         return new $class();
+    }
+
+    /**
+     * The namespace a PHP file declares first, or '' for none. Read with
+     * PHP's tokenizer when it is there (`<?php namespace X;` on one line, a
+     * declare() before it, comments), else with a pattern for the usual
+     * layout of one statement per line.
+     *
+     * @param  string $code  The file's content.
+     * @return string        The namespace, without leading backslash.
+     */
+    private static function fileNamespace(string $code): string
+    {
+        if (function_exists('token_get_all')) {
+            $tokens = token_get_all($code);
+            foreach ($tokens as $i => $token) {
+                if (!is_array($token) || $token[0] !== T_NAMESPACE) {
+                    continue;
+                }
+                $name = '';
+                for ($j = $i + 1, $n = count($tokens); $j < $n; $j++) {
+                    $t = $tokens[$j];
+                    if (is_array($t) && in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                        continue;
+                    }
+                    if (is_array($t) && in_array($t[0], [T_STRING, T_NAME_QUALIFIED, T_NS_SEPARATOR], true)) {
+                        $name .= $t[1];
+                        continue;
+                    }
+                    break;
+                }
+                return ltrim($name, '\\');
+            }
+            return '';
+        }
+        return preg_match('/^\s*(?:<\?php\s+)?(?:declare\s*\([^)]*\)\s*;\s*)?namespace\s+([A-Za-z_][A-Za-z0-9_\\\\]*)\s*[;{]/m', $code, $m) === 1
+            ? $m[1]
+            : '';
     }
 
     /**
