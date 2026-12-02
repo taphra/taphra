@@ -1,0 +1,1 @@
+[safe=<?= $safe ?>|safe_e=<?= e($safe) ?>|arr=<?= $post['title'] ?>|arr_e=<?= e($post['title']) ?>|obj=<?= $author->name ?>|obj_e=<?= e($author->name) ?>|title=<?= $title ?>]

@@ -1,0 +1,1 @@
+[outer=<?= $name ?>|<?php $this->element('escape-once/name', ['name' => $name]) ?>]

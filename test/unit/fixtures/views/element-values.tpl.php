@@ -1,0 +1,1 @@
+<?php $this->element('escape-once/values', ['safe' => $safe, 'post' => $post, 'author' => $author, 'title' => $post['title']]) ?>

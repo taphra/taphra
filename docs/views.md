@@ -113,6 +113,8 @@ Layout values are not escaped for you, so the title goes through `e()`.
 
 An element is a reusable fragment in `app/Elements/<name>.elm.php`. From a view, `$this->element('name', $params)` prints it (pass `true` as the fourth argument to get the HTML back instead). The parameters become its variables, escaped like a view's; the controller's properties are in `$actionvars`.
 
+A view variable passed on to an element is already escaped, and the element does not escape it again: with `$this->element('card', ['name' => $name])`, `<?= $name ?>` and `<?= e($name) ?>` in the element print `O&#039;Brien &amp; Co` for `O'Brien & Co`, once. The same holds for an element that passes it on to another element. Pass any other string as it is, not through `e()` or `htmlspecialchars()` (the element escapes it); a `SafeString` stays as it is, and arrays and objects are passed unchanged, so print the strings inside them with `e()`.
+
 <!-- file: app/Elements/tag-list.elm.php -->
 ```php
 <!-- app/Elements/tag-list.elm.php -->

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A view variable passed to an element is escaped once: the element used to escape the already escaped string again, so `O'Brien & Co` showed as `O&#039;Brien &amp; Co`. Every other string an element receives is still escaped. (#5)
+
 ### Changed
 
 - The four starters also ship a one-line `CLAUDE.md` that loads their `AGENTS.md`, for coding agents that read only a file of that name. The guide itself is unchanged and still lives in `AGENTS.md`.
