@@ -106,11 +106,13 @@ abstract class FormRequest
      *
      * "The rate limit must be at least 1." instead of "The
      * rate_limit_per_minute must be at least 1.". errors() stays keyed by
-     * the input name. The default names no field.
+     * the input name. The default names no field. Declared without a
+     * return type so that an override with or without `: array` is
+     * compatible.
      *
      * @return array<string, string>
      */
-    public function attributes(): array
+    public function attributes()
     {
         return [];
     }

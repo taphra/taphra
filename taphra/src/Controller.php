@@ -415,11 +415,14 @@ class Controller extends TaphraObject {
    * header(). Pass a path or URL you built, never one taken from the
    * request, or the redirect can send users to another site.
    *
+   * Declared without a return type so that a subclass's own seeOther(),
+   * with or without one, stays compatible.
+   *
    * @param  string $url  Destination path or URL.
    * @return string       The empty body; return it from the action.
    * @throws \InvalidArgumentException  For a URL with a line break.
    */
-  protected function seeOther(string $url): string
+  protected function seeOther(string $url)
   {
     if (preg_match('/[\r\n]/', $url) === 1) {
       throw new \InvalidArgumentException('seeOther(): the URL cannot hold a line break.');
@@ -440,12 +443,16 @@ class Controller extends TaphraObject {
    *   $this->header('Cache-Control', 'no-store');
    *   $this->header('HX-Trigger', 'saved');
    *
+   * Declared without a return type so that a subclass's own header() with
+   * these parameters, with or without one (RestController's is `: void`),
+   * stays compatible.
+   *
    * @param  string $name   The header name.
    * @param  string $value  Its value, on one line.
    * @return void
    * @throws \InvalidArgumentException  When the name or the value holds a line break.
    */
-  protected function header(string $name, string $value): void
+  protected function header(string $name, string $value)
   {
     if (preg_match('/[\r\n]/', $name . $value) === 1) {
       throw new \InvalidArgumentException("The response header '" . trim($name) . "' cannot hold a line break.");
