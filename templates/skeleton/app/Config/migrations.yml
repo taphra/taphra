@@ -18,6 +18,12 @@
 # null = app/Migrations/  (default)
 path: null
 
+# More folders of migrations, each under a name (a Composer package can also
+# add its own with Migration::addPath()). Relative folders start at the
+# project root.
+# paths:
+#   reports: modules/reports/migrations
+
 # How new migration file IDs are generated:
 #   timestamp:  YYYYMMDDHHmmss (default; no clashes between developers)
 #   sequential: 1, 2, 3 ...    (fine for a project with one developer)

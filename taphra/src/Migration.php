@@ -52,6 +52,17 @@ Taphra (https://github.com/taphra/taphra)
  * Legacy sequential IDs (migration_1_..., migration_2_...) continue to
  * work; the `id_format` config key controls what `make:migration` emits.
  *
+ * More migration folders
+ * ──────────────────────
+ * A Composer package (or the app) adds folders next to app/Migrations/, each
+ * under a name: `paths:` in migrations.yml, or Migration::addPath() from a
+ * service provider. Every command covers all of them. Migrations run in ID
+ * order across the folders; for the same ID the app's runs first, then the
+ * other folders in the order they were added. Each folder keeps its own
+ * state (migration_state.<name>.json, or the table <table>_<name>), so files
+ * with the same name in two folders never clash; their classes may live in
+ * a namespace (`namespace Acme\Blog\Migrations;`) so they can both load.
+ *
  * @see app/Config/migrations.yml
  */
 class Migration
@@ -73,6 +84,186 @@ class Migration
 
     /** @var int[] IDs of migrations performed in the current run (for summary). */
     private $migrationsPerformed = [];
+
+    /** @var array<string, string> The folders addPath() added: name => folder, in the order added. */
+    private static $addedPaths = [];
+
+    /** @var array<string, string>|null The extra folders of this run, name => folder with a trailing separator (see sources()). */
+    private $sources = null;
+
+    /** @var array<string, MigrationStateBackendInterface> The state of each extra folder, by name (see backendFor()). */
+    private $sourceBackends = [];
+
+    // ── More migration folders ────────────────────────────────────────────────
+
+    /**
+     * Add a folder of migrations, such as a Composer package's, to the ones
+     * that `php taphra migrate`, `migrate:down`, `migrate:rollback`,
+     * `migrate:reset` and `migrate:status` cover. Call it from the package's
+     * service provider (the console boots the providers before a command
+     * runs), or from app/bootstrap.php:
+     *
+     *   Migration::addPath('acme_blog', dirname(__DIR__) . '/migrations');
+     *
+     * The folder holds files named like the app's (migration_<id>_<Description>.php).
+     * The name keeps the folder's state apart from the app's: the file
+     * backend writes migration_state.<name>.json next to the app's state
+     * file, the database backend uses the table <table>_<name>. A file with
+     * the same name as one in another folder is a different migration; give
+     * the folder's classes a namespace so both can be loaded in one run.
+     * Folders listed under `paths:` in migrations.yml come before the ones
+     * added here, and a relative folder starts at the project root.
+     *
+     * Adding the same name and folder again does nothing.
+     *
+     * @param  string $name  Lower-case letters, digits and underscores, starting with a letter, at
+     *                       most 40 characters; not "app".
+     * @param  string $path  The folder of the migration files.
+     * @return void
+     * @throws \InvalidArgumentException  For a bad name, an empty folder path, or a name already added
+     *                                    for another folder.
+     */
+    public static function addPath(string $name, string $path): void
+    {
+        self::assertFolderName($name, 'Migration::addPath()');
+        $folder = rtrim($path, '/\\');
+        if ($folder === '') {
+            throw new \InvalidArgumentException("Migration::addPath(): the folder of '{$name}' is empty.");
+        }
+        if (isset(self::$addedPaths[$name])) {
+            if (!self::sameFolder(self::$addedPaths[$name], $folder)) {
+                throw new \InvalidArgumentException(
+                    "Migration::addPath(): the name '{$name}' is already used for " . self::$addedPaths[$name] . '.'
+                );
+            }
+            return;
+        }
+        self::$addedPaths[$name] = $folder;
+    }
+
+    /**
+     * Check the name of a migration folder (see addPath()).
+     *
+     * @param  string $name   The name to check.
+     * @param  string $where  Where it comes from, for the error message.
+     * @throws \InvalidArgumentException  When the name is not allowed.
+     */
+    private static function assertFolderName(string $name, string $where): void
+    {
+        if (preg_match('/^[a-z][a-z0-9_]{0,39}$/', $name) !== 1 || $name === 'app') {
+            throw new \InvalidArgumentException(
+                "{$where}: '{$name}' cannot name a migration folder. Use lower-case letters, digits and underscores, "
+                . 'starting with a letter, at most 40 characters (not "app"), such as "acme_blog".'
+            );
+        }
+    }
+
+    /** Whether two folder paths are the same folder (compared by real path when both exist). */
+    private static function sameFolder(string $a, string $b): bool
+    {
+        return (realpath($a) ?: rtrim($a, '/\\')) === (realpath($b) ?: rtrim($b, '/\\'));
+    }
+
+    /**
+     * A folder path from migrations.yml or addPath(): an absolute path as it
+     * is, a relative one from the project root (ROOT_PATH) when there is one.
+     */
+    private static function resolveFolder(string $folder): string
+    {
+        $isAbsolute = str_starts_with($folder, '/') || str_starts_with($folder, '\\')
+            || preg_match('~^[A-Za-z]:[\\\\/]~', $folder) === 1;
+        if (!$isAbsolute && defined('ROOT_PATH')) {
+            return rtrim((string) ROOT_PATH, '/\\') . DIRECTORY_SEPARATOR . $folder;
+        }
+        return $folder;
+    }
+
+    /**
+     * The extra migration folders of this run, in order: `paths:` from
+     * migrations.yml, then the folders addPath() added. Empty for an app
+     * with app/Migrations/ only, which then works exactly as before.
+     *
+     * @return array<string, string>  name => folder, with a trailing separator
+     * @throws \InvalidArgumentException  For a bad name, a missing folder, the app's own folder, one name
+     *                                    for two folders, or one folder under two names.
+     */
+    private function sources(): array
+    {
+        if ($this->sources !== null) {
+            return $this->sources;
+        }
+        $configured = $this->config['paths'] ?? [];
+        if (!is_array($configured)) {
+            throw new \InvalidArgumentException('migrations.yml: "paths" maps names to folders, such as "acme_blog: vendor/acme/blog/migrations".');
+        }
+        $folders = [];
+        foreach ($configured as $name => $folder) {
+            self::assertFolderName((string) $name, 'migrations.yml paths');
+            if (!is_string($folder) || trim($folder) === '') {
+                throw new \InvalidArgumentException("migrations.yml paths: '{$name}' needs a folder.");
+            }
+            $folders[] = [(string) $name, self::resolveFolder($folder)];
+        }
+        foreach (self::$addedPaths as $name => $folder) {
+            $folders[] = [$name, self::resolveFolder($folder)];
+        }
+
+        $appFolder = realpath($this->getMigrationsPath());
+        $sources   = [];
+        $names     = [];
+        foreach ($folders as [$name, $folder]) {
+            $real = realpath($folder);
+            if ($real === false || !is_dir($real)) {
+                throw new \InvalidArgumentException("The migration folder '{$name}' does not exist: {$folder}");
+            }
+            if ($appFolder !== false && $real === $appFolder) {
+                throw new \InvalidArgumentException("The migration folder '{$name}' is the app's own migration folder: {$folder}");
+            }
+            if (isset($sources[$name])) {
+                if ($sources[$name] !== $real . DIRECTORY_SEPARATOR) {
+                    throw new \InvalidArgumentException("The migration folder name '{$name}' is used for two folders: " . rtrim($sources[$name], DIRECTORY_SEPARATOR) . " and {$real}");
+                }
+                continue;
+            }
+            if (isset($names[$real])) {
+                throw new \InvalidArgumentException("The migration folder {$real} is added twice, as '{$names[$real]}' and '{$name}'.");
+            }
+            $names[$real]   = $name;
+            $sources[$name] = $real . DIRECTORY_SEPARATOR;
+        }
+        return $this->sources = $sources;
+    }
+
+    /**
+     * The state backend of a folder: the app's for '' (app/Migrations/),
+     * else one of the folder's own, of the same kind as the app's (the file
+     * migration_state.<name>.json next to the app's state file, or the table
+     * <table>_<name> on the same connection).
+     *
+     * @param  string $source  '' for the app's folder, else the folder's name.
+     * @return MigrationStateBackendInterface
+     */
+    private function backendFor(string $source): MigrationStateBackendInterface
+    {
+        if ($source === '') {
+            return $this->stateBackend;
+        }
+        if (!isset($this->sourceBackends[$source])) {
+            if (($this->config['state']['backend'] ?? 'file') === 'database') {
+                $cfg = $this->config['state']['database'] ?? [];
+                $this->sourceBackends[$source] = DatabaseStateBackend::fromConnectionKey(
+                    $cfg['connection'] ?? 'app_master',
+                    ($cfg['table'] ?? 'schema_migrations') . '_' . $source
+                );
+            } else {
+                $appState = $this->appStatePath($this->config['state']['file'] ?? []);
+                $this->sourceBackends[$source] = new FileStateBackend(
+                    (string) preg_replace('/(\.json)?$/', '.' . $source . '$1', $appState, 1)
+                );
+            }
+        }
+        return $this->sourceBackends[$source];
+    }
 
     // ── Public entry point ────────────────────────────────────────────────────
 
@@ -205,22 +396,24 @@ class Migration
      */
     private function migrateUp(): string
     {
-        $files      = $this->getMigrationFilesListOrThrow();
+        $migrations = $this->getAllMigrationsOrThrow();
         $targetId   = isset($this->args[1]) && is_numeric($this->args[1])
                         ? (int) $this->args[1]
                         : null;
-        $ranIds     = $this->stateBackend->getRanIds();
-        $batch      = $this->stateBackend->getCurrentBatch() + 1;
-
-        $allIds     = array_keys($files);
-        sort($allIds, SORT_NUMERIC);
+        $ran        = [];
+        foreach ($this->ranMigrations() as $done) {
+            $ran[$done['source'] . '|' . $done['id']] = true;
+        }
+        $batch      = $this->currentBatch() + 1;
 
         $this->migrationsPerformed = [];
         $this->beforeMigrate();
 
-        foreach ($allIds as $id) {
+        // Every folder's migrations, in ID order (see getAllMigrations()).
+        foreach ($migrations as $migration) {
+            $id = $migration['id'];
             // Skip already-ran migrations.
-            if (in_array($id, $ranIds, true)) {
+            if (isset($ran[$migration['source'] . '|' . $id])) {
                 continue;
             }
             // Respect an explicit target ceiling.
@@ -228,17 +421,18 @@ class Migration
                 break;
             }
 
-            $obj = $this->loadMigrationObject($files, $id);
+            $obj   = $this->loadMigrationObject($migration);
+            $label = self::migrationLabel($migration['source'], $id);
             echo ($this->dryRun
-                ? "[DRY RUN] Would run UP migration {$id}: {$files[$id]['description']}\n"
-                : "Running UP migration {$id}: {$files[$id]['description']}\n"
+                ? "[DRY RUN] Would run UP migration {$label}: {$migration['description']}\n"
+                : "Running UP migration {$label}: {$migration['description']}\n"
             );
 
-            if ($this->performUpMigration($obj, $id, $files[$id]['description'], $batch)) {
+            if ($this->performUpMigration($obj, $id, $migration['description'], $batch, $this->backendFor($migration['source']))) {
                 $this->migrationsPerformed[] = $id;
             } else {
                 $this->afterMigrate();
-                return "Migration {$id} failed, stopping.";
+                return "Migration {$label} failed, stopping.";
             }
         }
 
@@ -262,10 +456,13 @@ class Migration
      */
     private function migrateDown(): string
     {
-        $files   = $this->getMigrationFilesListOrThrow();
-        $ranIds  = $this->stateBackend->getRanIds();
+        $files = [];
+        foreach ($this->getAllMigrationsOrThrow() as $migration) {
+            $files[$migration['source'] . '|' . $migration['id']] = $migration;
+        }
+        $ran = $this->ranMigrations();
 
-        if (empty($ranIds)) {
+        if (empty($ran)) {
             return "No migrations have been run, nothing to roll back.\n" . $this->buildStateDisplay();
         }
 
@@ -274,8 +471,9 @@ class Migration
         if ($rawTarget === 'reset') {
             $targetId = 0;
         } elseif ($rawTarget === '' ) {
-            // Default: roll back only the single most recent migration.
-            $targetId = count($ranIds) >= 2 ? $ranIds[count($ranIds) - 2] : 0;
+            // Default: roll back only the single most recent migration
+            // (the last in ID order across the folders).
+            $targetId = null;
         } elseif (is_numeric($rawTarget)) {
             $targetId = (int) $rawTarget;
         } else {
@@ -285,31 +483,37 @@ class Migration
         }
 
         // Roll back all IDs strictly greater than $targetId, highest first.
-        $toRollback = array_reverse(
-            array_filter($ranIds, function ($id) use ($targetId) {
-                return $id > $targetId;
-            })
-        );
+        if ($targetId === null) {
+            $last       = $ran[count($ran) - 1];
+            $toRollback = (count($ran) >= 2 || $last['id'] > 0) ? [$last] : [];
+        } else {
+            $toRollback = array_reverse(array_values(array_filter($ran, function ($done) use ($targetId) {
+                return $done['id'] > $targetId;
+            })));
+        }
 
         $this->migrationsPerformed = [];
         $this->beforeMigrate();
 
-        foreach ($toRollback as $id) {
-            if (!isset($files[$id])) {
-                echo "Warning: migration file for ID {$id} not found, skipping.\n";
+        foreach ($toRollback as $done) {
+            $id    = $done['id'];
+            $label = self::migrationLabel($done['source'], $id);
+            if (!isset($files[$done['source'] . '|' . $id])) {
+                echo "Warning: migration file for ID {$label} not found, skipping.\n";
                 continue;
             }
-            $obj = $this->loadMigrationObject($files, $id);
+            $migration = $files[$done['source'] . '|' . $id];
+            $obj = $this->loadMigrationObject($migration);
             echo ($this->dryRun
-                ? "[DRY RUN] Would run DOWN migration {$id}: {$files[$id]['description']}\n"
-                : "Running DOWN migration {$id}: {$files[$id]['description']}\n"
+                ? "[DRY RUN] Would run DOWN migration {$label}: {$migration['description']}\n"
+                : "Running DOWN migration {$label}: {$migration['description']}\n"
             );
 
-            if ($this->performDownMigration($obj, $id)) {
+            if ($this->performDownMigration($obj, $id, $this->backendFor($done['source']))) {
                 $this->migrationsPerformed[] = $id;
             } else {
                 $this->afterMigrate();
-                return "Rollback of migration {$id} failed, stopping.";
+                return "Rollback of migration {$label} failed, stopping.";
             }
         }
 
@@ -332,8 +536,7 @@ class Migration
     {
         // Reuse migrateDown by injecting the batch-boundary ID as the target.
         // We figure out the highest ID that belongs to the previous batch.
-        $ranIds = $this->stateBackend->getRanIds();
-        if (empty($ranIds)) {
+        if ($this->ranMigrations() === []) {
             return "No migrations have been run, nothing to roll back.\n";
         }
 
@@ -431,7 +634,17 @@ class Migration
      */
     private function getMigrationFileList(): array
     {
-        $path  = $this->getMigrationsPath();
+        return $this->scanFolder($this->getMigrationsPath());
+    }
+
+    /**
+     * The migration files of one folder, as getMigrationFileList() returns them.
+     *
+     * @param  string $path  The folder, with a trailing separator.
+     * @return array<int, array{filename: string, description: string}>
+     */
+    private function scanFolder(string $path): array
+    {
         $files = [];
 
         foreach (glob($path . 'migration_[0-9]*_*.php') ?: [] as $fullPath) {
@@ -449,20 +662,77 @@ class Migration
     }
 
     /**
-     * Return the migration file list or throw when the directory is empty.
+     * Every migration of the app's folder and of the extra folders
+     * (sources()), in the order they run: by ID, and for the same ID the
+     * app's first, then the extra folders in their order.
      *
-     * @return array
+     * @return list<array{source: string, id: int, filename: string, description: string, dir: string}>
+     *         source is '' for app/Migrations/, else the folder's name; dir ends with a separator.
+     */
+    private function getAllMigrations(): array
+    {
+        $folders = ['' => $this->getMigrationsPath()] + $this->sources();
+        $order   = array_flip(array_keys($folders));
+        $list    = [];
+        foreach ($folders as $source => $dir) {
+            foreach ($this->scanFolder($dir) as $id => $file) {
+                $list[] = ['source' => (string) $source, 'id' => $id] + $file + ['dir' => $dir];
+            }
+        }
+        usort($list, static fn (array $a, array $b): int => [$a['id'], $order[$a['source']]] <=> [$b['id'], $order[$b['source']]]);
+        return $list;
+    }
+
+    /**
+     * getAllMigrations(), or an exception when no folder has a migration.
+     *
+     * @return list<array{source: string, id: int, filename: string, description: string, dir: string}>
      * @throws MigrationNoFilesFoundForConnectionException
      */
-    private function getMigrationFilesListOrThrow(): array
+    private function getAllMigrationsOrThrow(): array
     {
-        $files = $this->getMigrationFileList();
-        if (empty($files)) {
+        $migrations = $this->getAllMigrations();
+        if (empty($migrations)) {
             throw new MigrationNoFilesFoundForConnectionException(
-                'No migration files found in: ' . $this->getMigrationsPath()
+                'No migration files found in: ' . implode(', ', array_merge([$this->getMigrationsPath()], array_values($this->sources())))
             );
         }
-        return $files;
+        return $migrations;
+    }
+
+    /**
+     * The migrations that ran, from the state of every folder, in the
+     * order getAllMigrations() runs them.
+     *
+     * @return list<array{source: string, id: int}>
+     */
+    private function ranMigrations(): array
+    {
+        $order = array_flip(array_merge([''], array_keys($this->sources())));
+        $ran   = [];
+        foreach (array_keys($order) as $source) {
+            foreach ($this->backendFor((string) $source)->getRanIds() as $id) {
+                $ran[] = ['source' => (string) $source, 'id' => (int) $id];
+            }
+        }
+        usort($ran, static fn (array $a, array $b): int => [$a['id'], $order[$a['source']]] <=> [$b['id'], $order[$b['source']]]);
+        return $ran;
+    }
+
+    /** The highest batch number in the state of every folder (0 when nothing ran). */
+    private function currentBatch(): int
+    {
+        $batch = $this->stateBackend->getCurrentBatch();
+        foreach (array_keys($this->sources()) as $source) {
+            $batch = max($batch, $this->backendFor($source)->getCurrentBatch());
+        }
+        return $batch;
+    }
+
+    /** How the output names a migration: its ID, followed by the folder's name for an extra folder. */
+    private static function migrationLabel(string $source, int $id): string
+    {
+        return $source === '' ? (string) $id : "{$id} ({$source})";
     }
 
     /**
@@ -487,23 +757,40 @@ class Migration
     /**
      * Load a migration file and return an instance of its class.
      *
-     * @param  array<int, array> $files     Map from getMigrationFileList().
-     * @param  int               $id        Migration ID to load.
+     * The class is Migrate_<file name without .php>, in the namespace the
+     * file declares, if any. A class of that name already loaded from
+     * another file (a file of the same name in another folder, without a
+     * namespace) is refused with a clear message instead of a fatal error.
+     *
+     * @param  array{source: string, id: int, filename: string, description: string, dir: string} $migration
+     *         An entry of getAllMigrations().
      * @return object                        Instance of the migration class.
      * @throws MigrationMissingMigrationFileException
      * @throws MigrationClassMustBeNamedAsFollowsException
      */
-    private function loadMigrationObject(array $files, int $id): object
+    private function loadMigrationObject(array $migration): object
     {
-        if (empty($files[$id])) {
-            throw new MigrationMissingMigrationFileException("Migration ID: {$id}");
+        $filename = $migration['filename'];
+        $fullPath = $migration['dir'] . $filename;
+        if (!is_file($fullPath)) {
+            throw new MigrationMissingMigrationFileException('Migration ID: ' . self::migrationLabel($migration['source'], $migration['id']));
         }
 
-        $filename = $files[$id]['filename'];
-        $fullPath = $this->getMigrationsPath() . $filename;
+        $class = $this->classNameFromFilename($filename);
+        if (preg_match('/^\s*namespace\s+([A-Za-z_][A-Za-z0-9_\\\\]*)\s*;/m', (string) file_get_contents($fullPath), $m) === 1) {
+            $class = $m[1] . '\\' . $class;
+        }
+        if (class_exists($class, false)) {
+            $declaredIn = (new \ReflectionClass($class))->getFileName();
+            if ($declaredIn !== false && realpath($declaredIn) !== realpath($fullPath)) {
+                throw new MigrationClassMustBeNamedAsFollowsException(
+                    "Migration class {$class} in {$fullPath} is already declared in {$declaredIn}. "
+                    . 'Give the migrations of one of the folders a namespace (namespace Acme\\Blog\\Migrations;).'
+                );
+            }
+        }
         require_once $fullPath;
 
-        $class = $this->classNameFromFilename($filename);
         if (!class_exists($class)) {
             throw new MigrationClassMustBeNamedAsFollowsException(
                 "Expected class: {$class} in file: {$filename}"
@@ -524,9 +811,10 @@ class Migration
      * @param  int    $id          Migration ID (used to update state).
      * @param  string $description Human-readable label.
      * @param  int    $batch       Batch number to record in state.
+     * @param  MigrationStateBackendInterface|null $backend  The state of the migration's folder; null for the app's.
      * @return bool                True on success, false on failure.
      */
-    private function performUpMigration(object $obj, int $id, string $description, int $batch): bool
+    private function performUpMigration(object $obj, int $id, string $description, int $batch, ?MigrationStateBackendInterface $backend = null): bool
     {
         if ($this->dryRun) {
             $hasSql = property_exists($obj, 'up') && $obj->up !== '';
@@ -551,7 +839,7 @@ class Migration
             return false;
         }
 
-        $this->stateBackend->markRan($id, $description, $batch);
+        ($backend ?? $this->stateBackend)->markRan($id, $description, $batch);
 
         if (method_exists($obj, 'afterUp')) {
             $obj->afterUp($this->args);
@@ -568,9 +856,10 @@ class Migration
      *
      * @param  object $obj  Migration class instance.
      * @param  int    $id   Migration ID (removed from state on success).
+     * @param  MigrationStateBackendInterface|null $backend  The state of the migration's folder; null for the app's.
      * @return bool         True on success, false on failure.
      */
-    private function performDownMigration(object $obj, int $id): bool
+    private function performDownMigration(object $obj, int $id, ?MigrationStateBackendInterface $backend = null): bool
     {
         if ($this->dryRun) {
             $hasSql = property_exists($obj, 'down') && $obj->down !== '';
@@ -595,7 +884,7 @@ class Migration
             return false;
         }
 
-        $this->stateBackend->markRolledBack($id);
+        ($backend ?? $this->stateBackend)->markRolledBack($id);
 
         if (method_exists($obj, 'afterDown')) {
             $obj->afterDown($this->args);
@@ -717,6 +1006,10 @@ class Migration
      */
     private function buildStateDisplay(bool $verbose = false): string
     {
+        if ($this->sources() !== []) {
+            return $this->buildFoldersStateDisplay($verbose);
+        }
+
         $ranIds  = $this->stateBackend->getRanIds();
         $latest  = $this->stateBackend->getLatestId();
         $batch   = $this->stateBackend->getCurrentBatch();
@@ -766,6 +1059,63 @@ class Migration
         return implode("\n", $lines);
     }
 
+    /**
+     * buildStateDisplay() for an app with more migration folders: the
+     * summary counts the migrations of every folder, and the table has a
+     * Folder column ("app" for app/Migrations/).
+     *
+     * @param  bool   $verbose  Print the full per-migration table.
+     * @return string
+     */
+    private function buildFoldersStateDisplay(bool $verbose): string
+    {
+        $ran     = $this->ranMigrations();
+        $ranIds  = array_column($ran, 'id');
+        $backend = $this->config['state']['backend'] ?? 'file';
+
+        $summary = sprintf(
+            '-- state: %d migration(s) ran | latest: %s | batch: %d | backend: %s | folders: %s',
+            count($ran),
+            $ranIds !== [] ? max($ranIds) : 'none',
+            $this->currentBatch(),
+            $backend,
+            implode(', ', array_merge(['app'], array_keys($this->sources())))
+        );
+
+        if (!$verbose) {
+            return $summary;
+        }
+
+        $migrations = $this->getAllMigrations();
+        if (empty($migrations)) {
+            return $summary . "\n(No migration files found.)";
+        }
+
+        $width = max(6, ...array_map('strlen', array_keys($this->sources())));
+        $row   = '  %-22s  %-8s  %-' . $width . 's  %s';
+        $lines = [$summary, ''];
+        $lines[] = sprintf($row, 'ID', 'Status', 'Folder', 'Description');
+        $lines[] = '  ' . str_repeat('-', 60 + $width);
+
+        $ranKeys = [];
+        foreach ($ran as $done) {
+            $ranKeys[$done['source'] . '|' . $done['id']] = $done;
+        }
+        foreach ($migrations as $migration) {
+            $key    = $migration['source'] . '|' . $migration['id'];
+            $status = isset($ranKeys[$key]) ? 'Ran     ' : 'Pending ';
+            unset($ranKeys[$key]);
+            $lines[] = sprintf($row, $migration['id'], $status, $migration['source'] === '' ? 'app' : $migration['source'], $migration['description']);
+        }
+
+        // Migrations in a folder's state whose file is gone.
+        foreach ($ranKeys as $done) {
+            $lines[] = sprintf($row, $done['id'], 'Ran     ', $done['source'] === '' ? 'app' : $done['source'], '(file missing)');
+        }
+
+        return implode("\n", $lines);
+    }
+
     // ── Config loading ────────────────────────────────────────────────────────
 
     /**
@@ -778,6 +1128,7 @@ class Migration
      *   state.backend    = file
      *   id_format        = timestamp
      *   path             = APP_PATH/Migrations/
+     *   paths            = {} (more folders, name => folder; see addPath())
      *
      * @return array
      */
@@ -785,6 +1136,7 @@ class Migration
     {
         $defaults = [
             'path'      => null,
+            'paths'     => [],
             'id_format' => 'timestamp',
             'state'     => [
                 'backend'  => 'file',
@@ -869,15 +1221,24 @@ class Migration
     {
         $migrationsDir = $this->getMigrationsPath();
 
-        // Allow an explicit path in config; default to migrations dir.
-        $statePath = !empty($cfg['path'])
-            ? $cfg['path']
-            : $migrationsDir . 'migration_state.json';
-
         // Point at legacy file so it can be auto-imported on first run.
         $legacyPath = $migrationsDir . 'last.migration';
 
-        return new FileStateBackend($statePath, $legacyPath);
+        return new FileStateBackend($this->appStatePath($cfg), $legacyPath);
+    }
+
+    /**
+     * The app's JSON state file: `state.file.path`, else
+     * app/Migrations/migration_state.json.
+     *
+     * @param  array $cfg  `state.file` config sub-array.
+     * @return string
+     */
+    private function appStatePath(array $cfg): string
+    {
+        return !empty($cfg['path'])
+            ? $cfg['path']
+            : $this->getMigrationsPath() . 'migration_state.json';
     }
 
     /**

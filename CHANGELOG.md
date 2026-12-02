@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A Composer package can register its routes and controller namespace from its service provider with `Router::addPackageRoutes()`, served on both entries, in `route:list`, with frozen routes and in worker mode; the app's own routes keep priority, and a route target can name a controller by its full class name. (#18)
+- Migrations from more than one folder: a package adds its folder with `Migration::addPath()`, an app lists its own under `paths` in `migrations.yml`; every migrate command covers all of them in ID order, each folder keeps its own state, and migration classes may declare a namespace. An app with one folder works as before. (#19)
 
 ### Changed
 
