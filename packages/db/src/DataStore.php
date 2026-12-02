@@ -1382,7 +1382,7 @@ abstract class DataStore {
       if (!$this->beforeSave($savedData)) {
         return null;
       }
-      return is_array($this->activeRecord) ? $this->activeRecord : $payload;
+      return $this->activeRecord;
     } finally {
       $this->activeRecord   = $record;
       $this->insertWhenSave = $insertFlag;
