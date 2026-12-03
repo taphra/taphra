@@ -440,6 +440,34 @@ class Request
     }
 
     /**
+     * The raw body of the request being handled, byte for byte: what a
+     * webhook signature is computed over, an XML document, a JSON text as
+     * sent. On the PSR-15 entry it is the body of the PSR-7 request being
+     * dispatched, in route middleware and in the action, and in HttpTestCase
+     * (where php://input is empty) in every middleware of its pipeline; on the
+     * default entry, outside a request, or when that body is empty, php://input.
+     *
+     * No native return type, so that a subclass's own static rawBody(),
+     * with or without one, stays compatible.
+     *
+     *   $payload = Request::rawBody();
+     *   $valid   = hash_equals(hash_hmac('sha256', $payload, $secret), Request::server('HTTP_X_SIGNATURE', ''));
+     *
+     * @return string  The body; '' when the request has none.
+     */
+    public static function rawBody()
+    {
+        $request = Http\ControllerDispatchMiddleware::currentRequest();
+        if ($request !== null) {
+            $body = (string) $request->getBody();
+            if ($body !== '') {
+                return $body;
+            }
+        }
+        return (string) file_get_contents('php://input');
+    }
+
+    /**
      * Forget the per-request state (the parsed URL and browser properties),
      * for long-running workers that serve many requests in one process.
      */

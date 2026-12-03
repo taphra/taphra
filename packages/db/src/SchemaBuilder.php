@@ -33,7 +33,13 @@ namespace Taphra;
  *   $schema->ginIndex('posts', 'title', opclass: 'gin_trgm_ops');                          // trigram GIN
  *   $schema->dropIndex('users', 'idx_users_email');
  *
- *   // Foreign keys
+ *   // Foreign keys: inside create() (every driver, SQLite included) ...
+ *   $schema->create('posts', function (TableBlueprint $t) {
+ *       $t->id();
+ *       $t->integer('user_id');
+ *       $t->foreign('user_id', 'users', 'id', 'CASCADE');
+ *   });
+ *   // ... or on an existing table (not SQLite)
  *   $schema->addForeignKey('posts', 'user_id', 'users', 'id', 'CASCADE');
  *
  *   // Introspection
@@ -265,8 +271,11 @@ class SchemaBuilder
     /**
      * Add a foreign key constraint to an existing table.
      *
-     * SQLite does not support ALTER TABLE ADD CONSTRAINT — throws TaphraException.
-     * Define foreign keys inside create() for SQLite or recreate the table manually.
+     * SQLite does not support ALTER TABLE ADD CONSTRAINT: this throws an
+     * InvalidArgumentException there. Declare the foreign key inside
+     * create() with TableBlueprint::foreign() instead, or recreate the table.
+     * SQL Server has no RESTRICT, so RESTRICT (the default) is sent as NO
+     * ACTION there, which also refuses the change.
      *
      * @param string      $table          Table that holds the FK column
      * @param string      $column         Foreign key column
@@ -283,7 +292,8 @@ class SchemaBuilder
         if ($typeId === DatabaseConnection::CONNTYPE_SQLITE) {
             throw new \InvalidArgumentException(
                 'SQLite does not support adding foreign keys via ALTER TABLE. ' .
-                'Define the FOREIGN KEY inside create() or recreate the table.'
+                "Declare the foreign key when the table is created: \$t->foreign('{$column}', '{$refTable}', '{$refColumn}') " .
+                'inside create(), or recreate the table.'
             );
         }
 
@@ -295,6 +305,11 @@ class SchemaBuilder
 
         $onDelete = strtoupper($onDelete);
         $onUpdate = strtoupper($onUpdate);
+        if ($typeId === DatabaseConnection::CONNTYPE_MSSQL) {
+            // SQL Server knows NO ACTION, CASCADE, SET NULL and SET DEFAULT only.
+            $onDelete = $onDelete === 'RESTRICT' ? 'NO ACTION' : $onDelete;
+            $onUpdate = $onUpdate === 'RESTRICT' ? 'NO ACTION' : $onUpdate;
+        }
 
         $this->connection->execute(
             "ALTER TABLE {$qt} ADD CONSTRAINT {$qn} "

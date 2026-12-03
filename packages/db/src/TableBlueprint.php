@@ -7,6 +7,15 @@ namespace Taphra;
  * Each column method returns a ColumnDefinition so you can chain
  * ->nullable(), ->default($val), ->unique(), ->index(), ->unsigned(), ->comment().
  *
+ * foreign() declares a foreign key, written into the CREATE TABLE statement,
+ * which every driver (SQLite included) accepts:
+ *
+ *   $schema->create('projects', function (TableBlueprint $t) {
+ *       $t->id();
+ *       $t->integer('client_id');
+ *       $t->foreign('client_id', 'clients', 'id', 'CASCADE');
+ *   });
+ *
  * DDL generation methods:
  *   toCreateDDL($typeId)           — CREATE TABLE statement
  *   toCreateIndexDDL($typeId)      — standalone CREATE INDEX statements (non-MySQL)
@@ -23,6 +32,16 @@ class TableBlueprint
 
     /** @var array<string, mixed> extra table options */
     protected $options = [];
+
+    /**
+     * Foreign keys declared with foreign(), in order.
+     *
+     * @var list<array{columns: list<string>, table: string, refColumns: list<string>, onDelete: string, onUpdate: string, name: string}>
+     */
+    protected $foreignKeys = [];
+
+    /** The referential actions foreign() accepts, in their SQL spelling. */
+    private const FOREIGN_KEY_ACTIONS = ['CASCADE', 'RESTRICT', 'SET NULL', 'SET DEFAULT', 'NO ACTION'];
 
     /** Start the column list for $table. */
     public function __construct($table)
@@ -227,6 +246,108 @@ class TableBlueprint
     }
 
     /**
+     * Declare a foreign key in the table being created: the CREATE TABLE
+     * statement gets `CONSTRAINT <name> FOREIGN KEY (<columns>) REFERENCES
+     * <table> (<refColumns>) ON DELETE <action> ON UPDATE <action>`. It works
+     * on SQLite, which cannot add a foreign key to an existing table, as on
+     * MySQL, PostgreSQL and SQL Server. Declare the columns themselves with
+     * the column methods, with the type of the columns they reference
+     * (integer('client_id') for a table whose key is id()).
+     *
+     * SQL Server has no RESTRICT: there it is written NO ACTION, which also
+     * refuses the change. MySQL rejects SET DEFAULT: create() throws an
+     * InvalidArgumentException for it on a MySQL connection. SQLite checks foreign keys only on a connection
+     * that turns them on (PRAGMA foreign_keys = ON, `pragma.foreign_keys: ON`
+     * in the connection's `extra`).
+     *
+     *   $t->foreign('client_id', 'clients');                                  // RESTRICT both ways
+     *   $t->foreign('client_id', 'clients', 'id', 'CASCADE', 'CASCADE');
+     *   $t->foreign(['org_id', 'user_id'], 'members', ['org_id', 'user_id']);
+     *
+     * Only create() writes foreign keys; for an existing table use
+     * SchemaBuilder::addForeignKey() (not on SQLite).
+     *
+     * @param  string|list<string>      $columns     The column, or columns, of this table.
+     * @param  string                   $refTable    The table referenced.
+     * @param  string|list<string>      $refColumns  The referenced column(s), as many as $columns (default 'id').
+     * @param  string                   $onDelete    CASCADE, RESTRICT, SET NULL, SET DEFAULT or NO ACTION (default RESTRICT).
+     * @param  string                   $onUpdate    The same choices (default RESTRICT).
+     * @param  string|null              $name        The constraint name; default fk_<table>_<columns>, shortened
+     *                                               to 63 bytes with a hash when longer.
+     * @return $this
+     * @throws \InvalidArgumentException  When a column list is empty, the two lists differ in length,
+     *                                    or an action is not one of the five above.
+     */
+    public function foreign($columns, $refTable, $refColumns = 'id', $onDelete = 'RESTRICT', $onUpdate = 'RESTRICT', $name = null)
+    {
+        $cols    = array_values(array_map('strval', (array) $columns));
+        $refCols = array_values(array_map('strval', (array) $refColumns));
+        if ($cols === [] || in_array('', $cols, true) || (string) $refTable === '') {
+            throw new \InvalidArgumentException('foreign() needs the column(s) and the table they reference.');
+        }
+        if (count($cols) !== count($refCols)) {
+            throw new \InvalidArgumentException(
+                'foreign(): ' . count($cols) . ' column(s) cannot reference ' . count($refCols) . ' column(s) of ' . $refTable . '.'
+            );
+        }
+        $this->foreignKeys[] = [
+            'columns'    => $cols,
+            'table'      => (string) $refTable,
+            'refColumns' => $refCols,
+            'onDelete'   => self::foreignKeyAction((string) $onDelete),
+            'onUpdate'   => self::foreignKeyAction((string) $onUpdate),
+            'name'       => $name !== null && $name !== '' ? (string) $name : self::defaultConstraintName('fk_' . $this->table . '_' . implode('_', $cols)),
+        ];
+        return $this;
+    }
+
+    /**
+     * A default constraint name that fits every driver: a name longer than
+     * 63 bytes (PostgreSQL's limit; MySQL's is 64 characters) keeps at most
+     * its first 54 bytes, cut at a character boundary so that a UTF-8 name
+     * stays valid UTF-8, then an underscore and 8 characters of its MD5
+     * hash. The same name always gives the same result.
+     */
+    private static function defaultConstraintName(string $name): string
+    {
+        if (strlen($name) <= 63) {
+            return $name;
+        }
+        $cut = 54;
+        // Do not split a multi-byte character: back up to its first byte.
+        while ($cut > 0 && (ord($name[$cut]) & 0xC0) === 0x80) {
+            $cut--;
+        }
+        return substr($name, 0, $cut) . '_' . substr(md5($name), 0, 8);
+    }
+
+    /**
+     * A referential action in its SQL spelling: upper case, single spaces.
+     *
+     * @throws \InvalidArgumentException  When it is not CASCADE, RESTRICT, SET NULL, SET DEFAULT or NO ACTION.
+     */
+    private static function foreignKeyAction(string $action): string
+    {
+        $normal = strtoupper((string) preg_replace('/\s+/', ' ', trim($action)));
+        if (!in_array($normal, self::FOREIGN_KEY_ACTIONS, true)) {
+            throw new \InvalidArgumentException(
+                "foreign(): '{$action}' is not a referential action. Use " . implode(', ', self::FOREIGN_KEY_ACTIONS) . '.'
+            );
+        }
+        return $normal;
+    }
+
+    /**
+     * The foreign keys declared with foreign().
+     *
+     * @return list<array{columns: list<string>, table: string, refColumns: list<string>, onDelete: string, onUpdate: string, name: string}>
+     */
+    public function getForeignKeys()
+    {
+        return $this->foreignKeys;
+    }
+
+    /**
      * Append a column with an internal type token (see ColumnDefinition) and
      * return it for chaining. An unknown token is used as the SQL type as is.
      */
@@ -272,10 +393,43 @@ class TableBlueprint
             }
         }
 
+        foreach ($this->foreignKeys as $fk) {
+            $extra[] = $this->foreignKeySQL($fk, $typeId);
+        }
+
         $allDefs = array_merge($cols, $extra);
         $qt = $this->_quoteTable($typeId);
 
         return "CREATE TABLE {$qt} (\n  " . implode(",\n  ", $allDefs) . "\n)";
+    }
+
+    /**
+     * One foreign key of foreign() as a table constraint of CREATE TABLE.
+     * On SQL Server, which has no RESTRICT, RESTRICT is written NO ACTION.
+     * MySQL rejects SET DEFAULT, so a foreign key with it is refused there
+     * (no other action is put in its place).
+     *
+     * @param  array{columns: list<string>, table: string, refColumns: list<string>, onDelete: string, onUpdate: string, name: string} $fk
+     * @param  int $typeId DatabaseConnection::CONNTYPE_*
+     * @return string
+     * @throws \InvalidArgumentException  For SET DEFAULT on MySQL.
+     */
+    private function foreignKeySQL(array $fk, $typeId)
+    {
+        if ($typeId === DatabaseConnection::CONNTYPE_MYSQL && in_array('SET DEFAULT', [$fk['onDelete'], $fk['onUpdate']], true)) {
+            throw new \InvalidArgumentException(
+                "foreign(): MySQL does not accept SET DEFAULT (InnoDB rejects the table); the foreign key {$fk['name']} "
+                . 'on ' . $this->table . ' needs CASCADE, RESTRICT, SET NULL or NO ACTION there.'
+            );
+        }
+        $cols    = implode(', ', array_map(fn ($c) => $this->_q($c, $typeId), $fk['columns']));
+        $refCols = implode(', ', array_map(fn ($c) => $this->_q($c, $typeId), $fk['refColumns']));
+        $action  = static function (string $a) use ($typeId): string {
+            return ($a === 'RESTRICT' && $typeId === DatabaseConnection::CONNTYPE_MSSQL) ? 'NO ACTION' : $a;
+        };
+        return 'CONSTRAINT ' . $this->_q($fk['name'], $typeId)
+            . " FOREIGN KEY ({$cols}) REFERENCES " . $this->_quoteName($fk['table'], $typeId) . " ({$refCols})"
+            . ' ON DELETE ' . $action($fk['onDelete']) . ' ON UPDATE ' . $action($fk['onUpdate']);
     }
 
     /**
@@ -323,6 +477,7 @@ class TableBlueprint
      */
     public function toAlterAddDDL($typeId)
     {
+        $this->refuseForeignKeys('addColumn()');
         $stmts = [];
         $qt = $this->_quoteTable($typeId);
         foreach ($this->columns as $col) {
@@ -347,6 +502,7 @@ class TableBlueprint
      */
     public function toAlterModifyDDL($typeId)
     {
+        $this->refuseForeignKeys('modifyColumn()');
         $stmts  = [];
         $qt     = $this->_quoteTable($typeId);
         $pg     = ($typeId === DatabaseConnection::CONNTYPE_POSTGRES);
@@ -390,17 +546,41 @@ class TableBlueprint
         return $stmts;
     }
 
+    /**
+     * Refuse a blueprint with foreign keys outside create(): only CREATE
+     * TABLE writes them, and dropping one silently would leave the table
+     * without the check the code asked for.
+     *
+     * @param  string $method  The SchemaBuilder method, for the message.
+     * @throws \InvalidArgumentException  When foreign() was called on this blueprint.
+     */
+    private function refuseForeignKeys(string $method): void
+    {
+        if ($this->foreignKeys !== []) {
+            throw new \InvalidArgumentException(
+                "foreign() works inside create() only, not {$method}. For an existing table use "
+                . 'SchemaBuilder::addForeignKey() (SQLite cannot add one: recreate the table).'
+            );
+        }
+    }
+
     // ── Quoting helpers ──────────────────────────────────────────────────────
 
     private function _quoteTable($typeId)
     {
+        return $this->_quoteName($this->table, $typeId);
+    }
+
+    /** Quote a table name for the driver, doubling any quote character in it. */
+    private function _quoteName($name, $typeId)
+    {
         if ($typeId === DatabaseConnection::CONNTYPE_POSTGRES || $typeId === DatabaseConnection::CONNTYPE_SQLITE) {
-            return '"' . str_replace('"', '""', (string) $this->table) . '"';
+            return '"' . str_replace('"', '""', (string) $name) . '"';
         }
         if ($typeId === DatabaseConnection::CONNTYPE_MSSQL) {
-            return '[' . str_replace(']', ']]', $this->table) . ']';
+            return '[' . str_replace(']', ']]', (string) $name) . ']';
         }
-        return '`' . str_replace('`', '``', (string) $this->table) . '`';
+        return '`' . str_replace('`', '``', (string) $name) . '`';
     }
 
     /** Quote a column name for the driver, doubling any quote character in it. */

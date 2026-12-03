@@ -383,6 +383,10 @@ class Controller extends TaphraObject {
   /**
    * Redirect to a URL and halt execution.
    *
+   * Ends the PHP process (exit), so code after the call never runs, and an
+   * in-process test (HttpTestCase) cannot run the action: use seeOther()
+   * for an action that returns its redirect instead.
+   *
    * @param  string $url Destination URL.
    * @return never
    */
@@ -390,6 +394,70 @@ class Controller extends TaphraObject {
   {
     header("Location: $url");
     exit(0);
+  }
+
+  /**
+   * A redirect the action returns, 303 See Other: sets the status and the
+   * Location header, turns auto-rendering off and returns the empty body.
+   * 303 is the answer to a form POST: the browser follows it with a GET.
+   *
+   *   public function store(): string
+   *   {
+   *     // ... save ...
+   *     return $this->seeOther('/inbox');
+   *   }
+   *
+   * Unlike redirect(), the request ends normally: afterRender() and
+   * afterAction() run, the PSR-15 pipeline's middleware sees the response,
+   * and HttpTestCase gets it (assertRedirect('/inbox')). Works the same on
+   * the default entry, the PSR-15 entry and in FrankenPHP worker mode. For
+   * another status, set it with http_response_code() and the Location with
+   * header(). Pass a path or URL you built, never one taken from the
+   * request, or the redirect can send users to another site.
+   *
+   * Declared without a return type so that a subclass's own seeOther(),
+   * with or without one, stays compatible.
+   *
+   * @param  string $url  Destination path or URL.
+   * @return string       The empty body; return it from the action.
+   * @throws \InvalidArgumentException  For a URL with a line break.
+   */
+  protected function seeOther(string $url)
+  {
+    if (preg_match('/[\r\n]/', $url) === 1) {
+      throw new \InvalidArgumentException('seeOther(): the URL cannot hold a line break.');
+    }
+    $this->autoRender = false;
+    $this->header('Location', $url);
+    http_response_code(303);
+    return '';
+  }
+
+  /**
+   * Set a response header, for the response of this action on every entry:
+   * the native header() of the web server, and the PSR-7 response of the
+   * PSR-15 pipeline, which HttpTestCase reads (where header() alone is not
+   * seen, as the CLI sends no headers). A second call with the same name,
+   * in any letter case, replaces the value: the last value set is sent.
+   *
+   *   $this->header('Cache-Control', 'no-store');
+   *   $this->header('HX-Trigger', 'saved');
+   *
+   * Declared without a return type so that a subclass's own header() with
+   * these parameters, with or without one (RestController's is `: void`),
+   * stays compatible.
+   *
+   * @param  string $name   The header name.
+   * @param  string $value  Its value, on one line.
+   * @return void
+   * @throws \InvalidArgumentException  When the name or the value holds a line break.
+   */
+  protected function header(string $name, string $value)
+  {
+    if (preg_match('/[\r\n]/', $name . $value) === 1) {
+      throw new \InvalidArgumentException("The response header '" . trim($name) . "' cannot hold a line break.");
+    }
+    RestController::emitHeader($name, $value);
   }
 
   /**
@@ -626,37 +694,56 @@ class Controller extends TaphraObject {
   }
 
   /**
+   * Set an HTMX response header for both the web server and the PSR-7
+   * response (RestController::emitHeader()), as header() does. A value with
+   * a line break goes to PHP's header() only, which refuses it with a
+   * warning, as these helpers always did.
+   */
+  private function htmxHeader(string $name, string $value): void
+  {
+    if (preg_match('/[\r\n]/', $value) === 1) {
+      header($name . ': ' . $value);
+      return;
+    }
+    RestController::emitHeader($name, $value);
+  }
+
+  /**
    * Push a URL onto the browser history stack (HX-Push-Url header).
+   * The PSR-7 response (and HttpTestCase) has it too, see htmxHeader().
    *
    * @return $this
    */
   protected function htmxPushUrl(string $url): self
   {
-    header('HX-Push-Url: ' . $url);
+    $this->htmxHeader('HX-Push-Url', $url);
     return $this;
   }
 
   /**
    * Override the swap method for this response (HX-Reswap).
    * Values: innerHTML, outerHTML, beforebegin, afterbegin, beforeend, afterend, delete, none
+   * The PSR-7 response (and HttpTestCase) has it too, see htmxHeader().
    *
    * @return $this
    */
   protected function htmxReswap(string $strategy): self
   {
-    header('HX-Reswap: ' . $strategy);
+    $this->htmxHeader('HX-Reswap', $strategy);
     return $this;
   }
 
   /**
    * Override the target element for this response (HX-Retarget).
    *
+   * The PSR-7 response (and HttpTestCase) has it too, see htmxHeader().
+   *
    * @param  string $selector  CSS selector
    * @return $this
    */
   protected function htmxRetarget(string $selector): self
   {
-    header('HX-Retarget: ' . $selector);
+    $this->htmxHeader('HX-Retarget', $selector);
     return $this;
   }
 
@@ -667,15 +754,17 @@ class Controller extends TaphraObject {
    *   $this->htmxTriggerEvent('itemSaved');
    *   $this->htmxTriggerEvent(['itemSaved' => ['id' => 42]]);
    *
+   * The PSR-7 response (and HttpTestCase) has it too, see htmxHeader().
+   *
    * @param  string|array $event
    * @return $this
    */
   protected function htmxTriggerEvent(string|array $event): self
   {
     if (is_array($event)) {
-      header('HX-Trigger: ' . json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+      $this->htmxHeader('HX-Trigger', (string) json_encode($event, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
     } else {
-      header('HX-Trigger: ' . $event);
+      $this->htmxHeader('HX-Trigger', $event);
     }
     return $this;
   }

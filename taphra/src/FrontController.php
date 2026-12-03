@@ -440,11 +440,20 @@ class FrontController extends TaphraObject
      *   - `afterRender()` hook + optional cache store
      *   - `afterAction()` hook + final output flush
      *
-     * @param  string $module  Controller base name (e.g. 'users' → UserController).
+     * A $module with a backslash that the app's own lookup does not find
+     * (APP_NAMESPACE\Controllers\<Module>Controller, then <Module>Controller,
+     * as before 1.1) is a controller's full class name, as a package route
+     * (Router::addPackageRoutes()) or a route target written that way gives
+     * it: 'Acme\Blog\Controllers\PostController'. That class must extend
+     * Taphra\Controller. A request path never holds a backslash (RoutePath
+     * turns it into a slash), so only a declared route names a class this
+     * way, never the /controller/action convention.
+     *
+     * @param  string $module  Controller base name (e.g. 'users' → UserController), or a full class name.
      * @param  string $action  Action method name.
      * @param  array  $params  Positional route parameters captured from the URL.
      * @return bool            Always true on success.
-     * @throws TaphraException  On missing controller, missing action, or FORBIDDEN.
+     * @throws TaphraException  On missing controller, missing action, a class that is not a controller, or FORBIDDEN.
      */
     public function execute(string $module, string $action, array $params = []): bool
     {
@@ -454,7 +463,18 @@ class FrontController extends TaphraObject
             ? $ns . '\\Controllers\\' . $controllerName . 'Controller'
             : $controllerName . 'Controller';
 
-        if (strpos($controllerName, '.') === false) {
+        // A name with a backslash that the app's controller lookup below does
+        // not find (as 'admin\user' finds App\Controllers\Admin\UserController)
+        // is a full class name.
+        if (str_contains($module, '\\') && !class_exists($className)
+            && !($ns !== '' && class_exists($controllerName . 'Controller'))) {
+            $className = self::controllerClass($module);
+            // An app controller named in full is named as the convention
+            // names it (its views, cache rules); another class by its full name.
+            $short          = self::appControllerName($className);
+            $controllerName = $short ?? $className;
+            $module         = $short ?? $className;
+        } elseif (strpos($controllerName, '.') === false) {
             if (!class_exists($className)) {
                 // Fallback: try the bare global-namespace class name for backward
                 // compatibility with apps that use classmap-loaded controllers without
@@ -595,6 +615,56 @@ class FrontController extends TaphraObject
 
         $this->log("action $module:$action - finish.");
         return true;
+    }
+
+    /**
+     * The short name of an app controller class, as the /controller/action
+     * convention names it: 'Post' for APP_NAMESPACE\Controllers\PostController
+     * ('Admin\User' for one in a sub-namespace) and for a global
+     * PostController in an app without APP_NAMESPACE or found by the bare
+     * class fallback; null for any other class (a package's).
+     *
+     * @internal Router uses it for route bindings.
+     *
+     * @param  string $class  A class name, without a leading backslash.
+     * @return string|null
+     */
+    public static function appControllerName(string $class)
+    {
+        if (strlen($class) <= 10 || strcasecmp(substr($class, -10), 'Controller') !== 0) {
+            return null;
+        }
+        $base = substr($class, 0, -10);
+        $ns   = defined('APP_NAMESPACE') ? trim((string) APP_NAMESPACE, '\\') : '';
+        if ($ns !== '') {
+            $prefix = $ns . '\\Controllers\\';
+            if (strlen($base) > strlen($prefix) && strcasecmp(substr($base, 0, strlen($prefix)), $prefix) === 0) {
+                return substr($base, strlen($prefix));
+            }
+        }
+        return str_contains($base, '\\') ? null : $base;
+    }
+
+    /**
+     * The controller class a full class name in a route target names, checked:
+     * it must exist and be a concrete subclass of Taphra\Controller.
+     *
+     * @param  string $name  The class name from the route target, e.g. 'Acme\Blog\Controllers\PostController'.
+     * @return class-string<Controller>
+     * @throws TaphraException  "Missing controller class" (a 404) when the class does not exist; a
+     *                          configuration error when it is not a controller.
+     */
+    private static function controllerClass(string $name): string
+    {
+        $className = ltrim($name, '\\');
+        if (!class_exists($className)) {
+            throw new TaphraException("Missing controller class '{$className}' for route '{$name}'.");
+        }
+        $class = new \ReflectionClass($className);
+        if (!$class->isSubclassOf(Controller::class) || $class->isAbstract()) {
+            throw new TaphraException("The route target class '{$className}' is not a controller: it must be a concrete subclass of Taphra\\Controller.");
+        }
+        return $class->getName();
     }
 
     /**

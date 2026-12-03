@@ -9,6 +9,7 @@ This page covers how a URL reaches a controller action: the `/controller/action`
 - [HTTP methods and 405](#http-methods-and-405)
 - [Named routes and URL generation](#named-routes-and-url-generation)
 - [Adding routes from PHP](#adding-routes-from-php)
+- [Routes from a package](#routes-from-a-package)
 - [Route groups and middleware](#route-groups-and-middleware)
 - [A middleware pipeline for every request](#a-middleware-pipeline-for-every-request)
 - [Controllers](#controllers)
@@ -27,6 +28,8 @@ When no declared route matches, the path itself names the action:
 | `/post/show/5/draft` | `PostController::show('5', 'draft')` |
 
 The first segment, with its first letter upper-cased, plus `Controller` gives the class in `App\Controllers`. For a multi-word controller use the class's own casing in URLs and route targets (`blogPost/index` for `BlogPostController`): class files are found by exact name.
+
+A declared route can also name a controller by its full class name, such as a package's controller (see [Routes from a package](#routes-from-a-package)). The convention never does: a request path cannot hold a backslash. A route that names one of your own controllers in full (`App\Controllers\PostController/destroy`) binds the action as the short form (`post/destroy`) does, so its method and middleware also guard the convention URL (below).
 
 Only public methods that your own controller classes declare are actions. The helpers and hooks of the base classes are not reachable from a URL, even when a subclass overrides them: `/post/redirect`, `/post/csrf`, `/post/sse`, `/post/json` and `/post/beforeAction` all answer 404, and so does `/appError/onError` on an error controller (a subclass of `Taphra\ErrorController`). Static methods, methods whose name starts with `_`, and methods carrying an MCP attribute (`#[McpTool]` and the others, see [MCP server](mcp.md)) are not actions either.
 
@@ -187,6 +190,82 @@ $router->addRouteGroup('/api/v1', [
 
 The method can be `'ALL'`. The group's routes can also be given per method: `['GET' => ['/stats' => 'admin/stats']]`.
 
+## Routes from a package
+
+A Composer package (a module of your app, or a library) can ship its own controllers and routes. The controllers live in the package's namespace, and the package's service provider registers the routes with `addPackageRoutes(namespace, routes, middleware)`:
+
+```php
+<?php
+// src/BlogServiceProvider.php in the acme/blog package
+namespace Acme\Blog;
+
+use Taphra\Router;
+use Taphra\ServiceProvider;
+
+class BlogServiceProvider extends ServiceProvider
+{
+    public function register(): void {}
+
+    public function boot(): void
+    {
+        Router::getInstance()->addPackageRoutes('Acme\Blog\Controllers', [
+            'GET /blog'          => 'post/index',   // Acme\Blog\Controllers\PostController::index()
+            'GET /blog/{id:\d+}' => 'post/show',
+            'POST /blog'         => 'post/store',
+            'names'              => ['blog.show' => '/blog/{id:\d+}'],
+        ]);
+    }
+}
+```
+
+```php
+<?php
+// src/Controllers/PostController.php in the acme/blog package
+namespace Acme\Blog\Controllers;
+
+class PostController extends \Taphra\Controller
+{
+    public function index(): string
+    {
+        return 'All posts';
+    }
+
+    public function show(int $id): string
+    {
+        return "Post {$id}";
+    }
+
+    public function store(): string
+    {
+        return 'Created';
+    }
+}
+```
+
+The app lists the provider in `app/Config/app.yml` (see [Service providers](container.md#where-providers-are-listed)):
+
+```yaml
+all:
+  providers:
+    - Acme\Blog\BlogServiceProvider
+```
+
+- **Targets** work like the app's, with the controller looked up in the package's namespace: `post/show` is `PostController::show()` there. A target can also give the full class name of a controller in that namespace or below it (`Acme\Blog\Controllers\Admin\PageController/edit`). A package route can only target the package's own controllers: a target outside the namespace (one of your controllers, another package's, a global class) is refused when the routes are added, with an `InvalidArgumentException` that names the route, and nothing of that call is added. The app's own controller namespace (`App\Controllers`) cannot be passed as a package's. The routes take the same forms as a route group's (`'GET /path' => target`, or `'GET' => ['/path' => target]`, with `ALL` for any method), and a `names` entry names paths for `route()`. The third argument is a list of middleware that runs before each of these routes, on both entries.
+- **The app keeps priority,** whatever order the routes were added in. A path that a route of the app (`routes.yml`, `addRoute()`, `addRouteGroup()`) declares is the app's for every method: a package route never answers it, and a method the app does not serve there gets the app's 405, `HEAD` included. Your controllers are reached only by your own routes and convention URLs, with their guards (middleware, methods, themed variants), exactly as without packages. The home page stays the app's `default_controller`, and a route name the app uses keeps the app's path. When two packages declare the same method and path, the first one registered wins; a `HEAD` request gets a package's `GET` route when no package declares `HEAD` for the path. Like every declared route, a package route comes before the `/controller/action` convention, so a package keeps its paths under a prefix of its own (`/blog`).
+- **The same checks.** A package controller extends `Taphra\Controller` (or `RestController`), and only the methods its own class declares are actions, as for the app's controllers. The convention URL cannot reach a package controller: only its routes can.
+- **`php taphra route:list`** lists the package routes after the app's, with the controller's full class name, and marks each package route whose path an app route declares: `(the app's route is used)` when an app route answers that method, `(the app answers this path with 405)` when the app declares the path for other methods only, and, for a package `ALL` route, `(the app answers this path: its route or 405)`. Paths are compared as written: an app route whose pattern differs but also matches is not marked.
+- **Route caching and worker mode.** `php taphra optimize` freezes the app's routes only. The provider adds the package's routes again when the providers boot, once per process: on every request with PHP-FPM, once per worker in FrankenPHP worker mode.
+
+`render()` looks for views in the app's `app/Views/`. A package controller returns its output, or renders a template of its own inside the app's layout: `$this->fileDirectRender(__DIR__ . '/../../views/post/show.tpl.php');` in an action that returns nothing (pass `false` as the second argument to leave the layout out).
+
+The app can mount a package controller at a path of its own: a target in `routes.yml` may name a controller by its full class name too, and the app's route comes first.
+
+```yaml
+# app/Config/routes.yml
+GET:
+  /news/{id:\d+}: Acme\Blog\Controllers\PostController/show
+```
+
 ## Route groups and middleware
 
 A group gives its routes a common prefix and a list of PSR-15 middleware class names. The middleware runs before the action on both entries the app can use (the default `index.php`, and a PSR-15 pipeline, below). A middleware that returns its own response (a 401, a 429) stops the request there.
@@ -306,6 +385,13 @@ class AccountController extends AppController
         $this->redirect('/account/show/1');
     }
 
+    public function save(): string
+    {
+        // ... store the form ...
+        $this->header('Cache-Control', 'no-store');
+        return $this->seeOther('/account/show/1');   // 303, Location: /account/show/1
+    }
+
     public function export(): string
     {
         throw new HttpException(429, 'Try again in a minute');
@@ -314,7 +400,8 @@ class AccountController extends AppController
 ```
 
 - `beforeAction()` runs before every action. The base hook runs the CSRF check, so an override calls `parent::beforeAction()` first. `afterAction(string &$content)`, `beforeRender()` and `afterRender(string &$content)` are the other hooks.
-- `redirect($url)` sends a `Location` header and ends the request. Pass a path or URL you built, never one taken from the request, or the redirect can send users to another site.
+- `redirect($url)` sends a `Location` header and ends the request: it ends the PHP process, so nothing after it runs. `return $this->seeOther($url);` answers with a 303 See Other and the `Location` header and returns from the action instead, so the request ends normally (`afterAction()` and the PSR-15 middleware run) and an in-process test sees the redirect ([Testing](testing.md#html-pages-redirects-and-htmx)). For both, pass a path or URL you built, never one taken from the request, or the redirect can send users to another site.
+- `$this->header($name, $value)` sets a response header on both entries, the same way `RestController`'s does: PHP's `header()` for the web server, and the PSR-7 response of the PSR-15 pipeline (which `HttpTestCase` reads). A header set with PHP's `header()` alone does not reach that response from the command line.
 - Throw `Taphra\Exceptions\NotFoundException` (404), `ForbiddenException` (403), `UnauthorizedException` (401) or `HttpException($status, $message)` to answer with that status. In production the body is the app's `Views/error404.tpl.php` for a 404 and `Views/error500.tpl.php` for every other status (the skeleton's says "500", so give it neutral wording if you use other codes); in development the debug page keeps that status.
 - A parameter typed as a `FormRequest` subclass is built from the request, and its `authorize()` runs before the action. Validation runs when the action calls `fails()`, `errors()` or `validated()`; `validated()` refuses invalid input with a 422 ([Requests and validation](requests.md)).
 
@@ -354,4 +441,4 @@ public function index(): void
 }
 ```
 
-The other helpers read the HTMX request headers (`htmxTarget()`, `htmxTrigger()`, `htmxTriggerName()`, `htmxCurrentUrl()`) or set response headers: `htmxPushUrl($url)`, `htmxReswap($strategy)`, `htmxRetarget($selector)` and `htmxTriggerEvent($event)` return the controller so they chain; `htmxRedirect($url)` and `htmxRefresh()` end the request.
+The other helpers read the HTMX request headers (`htmxTarget()`, `htmxTrigger()`, `htmxTriggerName()`, `htmxCurrentUrl()`) or set response headers: `htmxPushUrl($url)`, `htmxReswap($strategy)`, `htmxRetarget($selector)` and `htmxTriggerEvent($event)` return the controller so they chain, and set their header the way `header()` does, so tests see it too; `htmxRedirect($url)` and `htmxRefresh()` end the request. To redirect an HTMX request and return from the action, set the header yourself: `$this->header('HX-Redirect', '/inbox'); return '';`.

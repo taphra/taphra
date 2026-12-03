@@ -98,6 +98,52 @@ use Taphra\Schedule;
 $ran = Schedule::getInstance()->runDue();   // the number of tasks that ran
 ```
 
+## Testing your tasks
+
+`Schedule::command()` and `Schedule::call()` add to one schedule for the whole PHP process, and a test run is one process. `Schedule::reset()` forgets that schedule, so the next call starts an empty one. Call it in `setUp()` and `tearDown()`: each test then starts without the tasks of the tests before it and leaves none behind.
+
+```php
+<?php
+// test/ScheduleTest.php
+use PHPUnit\Framework\TestCase;
+use Taphra\Schedule;
+
+class ScheduleTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        Schedule::reset();
+    }
+
+    protected function tearDown(): void
+    {
+        Schedule::reset();
+    }
+
+    public function testTheKernelSchedulesTheNightlyCleanup(): void
+    {
+        $schedule = Schedule::getInstance();
+        $schedule->loadKernel();   // runs App\Console\Kernel::schedule()
+
+        $this->assertSame(
+            [['name' => 'cache:clear', 'expression' => '30 3 * * *', 'next' => '(cron: 30 3 * * *)']],
+            $schedule->getTasks()
+        );
+    }
+
+    public function testACallbackTaskRuns(): void
+    {
+        $ran = false;
+        Schedule::call(function () use (&$ran): void { $ran = true; })->everyMinute();
+
+        $this->assertSame(1, Schedule::getInstance()->runDue());
+        $this->assertTrue($ran);
+    }
+}
+```
+
+The first test uses the `Kernel` class form of `app/Console/Kernel.php` above: after a reset, `loadKernel()` (which `runDue()` also calls) runs its `schedule()` again. A plain file of `Schedule::` calls is included once per process, so its tasks are not defined again after a reset; test such tasks by calling the code that defines them, as the second test does. A module that defines its tasks in a method of its own, `schedule(Schedule $schedule)`, is tested the same way: reset, call `schedule(Schedule::getInstance())`, then read `getTasks()`.
+
 ## Long tasks and overlapping runs
 
 The scheduler does not check whether the previous run of a task is still going. A task that can take longer than its interval should take a [lock](cache.md#locks), so that a second copy started by the next cron minute steps aside:

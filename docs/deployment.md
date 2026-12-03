@@ -134,7 +134,7 @@ php taphra optimize
 
 Run them in the app root with the production `APP_ENV`.
 
-`optimize` reads the YAML files in `app/Config/` and compiles the config and the routes of the current mode into `app/tmp/tphr_frozen.php`. Once that file exists, every request loads config and routes from it in one `require`, with no YAML parsing and no file checks; a config change takes effect when you run `optimize` again. It also writes `app/tmp/preload.php` (see the next section) and the cache files `config.cache.php`, `routes.cache.php` and `config_cache/*.php`.
+`optimize` reads the YAML files in `app/Config/` and compiles the config and the routes of the current mode into `app/tmp/tphr_frozen.php` (routes that packages add from their service providers are not frozen: the providers add them again when they boot). Once that file exists, every request loads config and routes from it in one `require`, with no YAML parsing and no file checks; a config change takes effect when you run `optimize` again. It also writes `app/tmp/preload.php` (see the next section) and the cache files `config.cache.php`, `routes.cache.php` and `config_cache/*.php`.
 
 Without the frozen file (before the first `optimize`, or after `optimize:clear`), config is read through caches that record each YAML file's modification time and size, so an edited file is picked up on the next request in every mode, and `optimize:clear` removes those caches too. A deploy needs no `cache:clear` for config; that command empties the whole application cache, your own cached values included.
 

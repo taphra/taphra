@@ -6,6 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-03
+
+A minor release with no breaking change; see the [upgrade note](docs/upgrade/1.0.2-1.1.0.md) for the new features and the few behaviours a user may notice.
+
+### Added
+
+- A Composer package can register its routes and controller namespace from its service provider with `Router::addPackageRoutes()`, served on both entries, in `route:list`, with frozen routes and in worker mode; the app's own routes keep priority, a package route can only target the controllers of its own namespace, and a route target of the app can name a controller by its full class name. (#18)
+- Migrations from more than one folder: a package adds its folder with `Migration::addPath()`, an app lists its own under `paths` in `migrations.yml`; every migrate command covers all of them in ID order, each folder keeps its own state, and migration classes may declare a namespace. An app with one folder works as before. (#19)
+- Foreign keys inside `create()`: `TableBlueprint::foreign()` writes the constraint into `CREATE TABLE` on SQLite, MySQL, PostgreSQL and SQL Server (MySQL rejects `SET DEFAULT`, so it is refused there), and `addForeignKey()` on SQLite says to use it. SQLite enforces foreign keys only when they are turned on: `pragma.foreign_keys: ON` in a connection's `extra` runs the pragma on every new connection; Taphra does not turn it on by default. (#9)
+- HTML controllers can return a redirect and set headers that every entry and `HttpTestCase` see: `return $this->seeOther($url)` answers 303 with `Location` (`redirect()` still ends the process), and `Controller::header($name, $value)` works as `RestController::header()` does. (#11)
+- Readable field names in validation messages: `Validator::make(...)->attributes(['rate_limit_per_minute' => 'rate limit'])` and a `FormRequest::attributes()` method name fields in every message ("The rate limit must be at least 1."); `errors()` stays keyed by the input name, and without names the messages are unchanged. (#12)
+- `HttpTestCase::postRaw($path, $body, $contentType, $headers)` and `sendRaw($method, ...)` send a raw body with its content type (a signed webhook payload, XML, a JSON list, malformed JSON) through the pipeline, and `Request::rawBody()` returns the body of the request being handled on both entries, so an action reads it the same way in tests and in production. (#20)
+
+### Changed
+
+- The PSR-15 entry (`ActionDispatcherMiddleware`) boots the service providers before routing, as the default entry already did, so providers run on its first request too and can add routes. (#18)
+- `Schedule::reset()` is public API: it was marked `@internal` in 1.0.2. An app's tests call it in `setUp()` and `tearDown()` to start from an empty schedule, as the scheduler guide now shows. (#22)
+- `HttpTestCase` puts the request headers in `$_SERVER` while a request runs (so `isHtmx()`, `Request::headers()` and the `X-CSRF-Token` check see them) and starts each request with status 200; the `htmxPushUrl()`, `htmxReswap()`, `htmxRetarget()` and `htmxTriggerEvent()` headers also reach the PSR-7 response. (#11)
+- The methods 1.1.0 adds to classes apps extend declare no native return type, so a subclass method of the same name with or without one keeps loading where its parameters are compatible; the [upgrade note](docs/upgrade/1.0.2-1.1.0.md#new-method-names-on-classes-you-extend) lists each with what such a method must match. A public controller action named `seeOther` is no longer reachable by URL. (#11, #12, #18, #19, #20)
+
+### Fixed
+### Fixed
+
+- A response header set several times with different letter cases (`X-Probe`, then `x-probe`, then `X-Probe`) reaches the PSR-7 response with the last value set, as with PHP's `header()`; the header collector of `RestController::header()`, `RestController::emitHeader()` and `Controller::header()` kept one entry per spelling, so an older value could win. (#11)
+- `SchemaBuilder::addForeignKey()` on SQL Server sends `NO ACTION` for `RESTRICT`, its default, which SQL Server does not accept; it used to fail there unless both actions were given. (#9)
+
 ## [1.0.2] - 2026-12-02
 
 A bug-fix release; see the [upgrade note](docs/upgrade/1.0.1-1.0.2.md) for the fixes a user may notice, among them one escaping workaround that must be removed.
@@ -141,7 +167,8 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/taphra/taphra/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/taphra/taphra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/taphra/taphra/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/taphra/taphra/releases/tag/v1.0.0

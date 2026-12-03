@@ -136,6 +136,43 @@ php taphra migrate --dry-run       # any of these with --dry-run shows what woul
 
 `php taphra migrate:diff [connection]` compares the DataStores that declare a `$dataDefinition` with the live tables and lists the columns that differ. It only reports; write a migration for the change.
 
+### Foreign keys
+
+Declare a foreign key with `foreign()` inside `create()`. It becomes part of the `CREATE TABLE` statement, which works on SQLite as on MySQL, PostgreSQL and SQL Server:
+
+```php
+// in a migration's up()
+$schema = new SchemaBuilder(DatabaseConnection::load('app_master'));
+$schema->create('projects', function ($t) {
+    $t->id();
+    $t->integer('client_id');
+    $t->string('title');
+    $t->foreign('client_id', 'clients', 'id', 'CASCADE');   // ON DELETE CASCADE ON UPDATE RESTRICT
+});
+```
+
+`foreign($columns, $refTable, $refColumns = 'id', $onDelete = 'RESTRICT', $onUpdate = 'RESTRICT', $name = null)` takes the same arguments as `addForeignKey()` without the table. Pass arrays for a key of several columns. The actions are `CASCADE`, `RESTRICT`, `SET NULL`, `SET DEFAULT` and `NO ACTION`. SQL Server has no `RESTRICT`, so there it is written `NO ACTION`, which also refuses the change. MySQL (InnoDB) rejects `SET DEFAULT`, so `create()` on a MySQL connection throws an `InvalidArgumentException` for it instead of putting another action in its place. The constraint is named `fk_<table>_<columns>` unless you give a name; a default name longer than 63 bytes is shortened with a hash, at a character boundary, to fit PostgreSQL and MySQL. Give the column the type of the column it references: `integer()` for a table whose key is `id()`.
+
+To add a foreign key to a table that exists, `$schema->addForeignKey('projects', 'client_id', 'clients', 'id', 'CASCADE')` works on MySQL, PostgreSQL and SQL Server. SQLite cannot add one to an existing table, so there it throws an `InvalidArgumentException` that points to `foreign()`: declare the key when the table is created, or create the table again.
+
+**SQLite checks foreign keys only when they are turned on.** SQLite stores the foreign key with the table but enforces it only on a connection that ran `PRAGMA foreign_keys = ON`, and each new connection starts with it off. Taphra leaves SQLite's default as it is. To turn the checks on, add the pragma to the connection's `extra` settings; Taphra runs `PRAGMA foreign_keys = ON` each time it opens that connection:
+
+```yaml
+# app/Config/databases.yml
+dev:
+  app_master:
+    type: sqlite
+    host: ""
+    port: ""
+    name: tmp/app.sqlite
+    user: ""
+    password: ""
+    extra:
+      pragma.foreign_keys: "ON"
+```
+
+Any `pragma.<name>` key of an SQLite connection's `extra` runs `PRAGMA <name> = <value>` the same way. MySQL (InnoDB), PostgreSQL and SQL Server enforce foreign keys by default.
+
 ### Where the migration state lives
 
 `app/Config/migrations.yml` chooses where the list of migrations that ran is kept:
@@ -151,6 +188,61 @@ state:
 ```
 
 The `file` backend suits one developer. With `backend: database` the state travels with the database, so every developer and every deploy sees the same list; the table is created on first use. Switching backends does not copy the existing state.
+
+### Migrations from more folders
+
+A Composer package can ship migrations, and an app can keep some of its own in another folder (a module, say). Each extra folder has a name. A package adds its folder from its [service provider](container.md#service-providers), which the console boots before a command runs:
+
+```php
+<?php
+// src/BlogServiceProvider.php in the acme/blog package
+namespace Acme\Blog;
+
+use Taphra\Migration;
+use Taphra\ServiceProvider;
+
+class BlogServiceProvider extends ServiceProvider
+{
+    public function register(): void {}
+
+    public function boot(): void
+    {
+        Migration::addPath('acme_blog', dirname(__DIR__) . '/migrations');
+    }
+}
+```
+
+The app lists folders of its own under `paths` in `migrations.yml`; a relative folder starts at the project root:
+
+```yaml
+# app/Config/migrations.yml
+paths:
+  reports: modules/reports/migrations
+```
+
+- **Every command covers every folder:** `migrate`, `migrate:down`, `migrate:rollback`, `migrate:reset` and `migrate:status`. `make:migration` still writes to `app/Migrations/`.
+- **Order:** migrations run by ID across the folders, so timestamp IDs run in the order they were written. For the same ID, the app's migration runs first, then the folders in the order they were added (`paths` first, then `addPath()` calls). `migrate:down` and `migrate:rollback` go back in the reverse order: `migrate:rollback` rolls back the last migration in that order, whichever folder it is in.
+- **State:** each folder keeps its own list of what ran. The `file` backend writes `migration_state.<name>.json` next to the app's state file; the `database` backend uses the table `<table>_<name>` (`schema_migrations_acme_blog`). The app's own state is unchanged, so an app with one folder works as before.
+- **Same file names:** a file with the same name in two folders is two migrations. PHP cannot load two classes with the same name, so a package declares a namespace in its migration files (`namespace Acme\Blog\Migrations;`); the class is then `Acme\Blog\Migrations\Migrate_migration_<id>_<Description>`. Two files of the same name without a namespace stop the command with an error that says so.
+- **Names:** lower-case letters, digits and underscores, starting with a letter, at most 40 characters, and not `app`. One name is one folder; a missing folder stops the command with an error.
+
+The output names the folder of each migration that is not the app's:
+
+```
+Running UP migration 20260101000000: CreatePostsTable
+Running UP migration 20260115000000 (acme_blog): CreateBlogPosts
+```
+
+and `migrate:status` adds a Folder column:
+
+```
+-- state: 2 migration(s) ran | latest: 20260115000000 | batch: 1 | backend: file | folders: app, acme_blog
+
+  ID                      Status    Folder     Description
+  ---------------------------------------------------------------------
+  20260101000000          Ran       app        CreatePostsTable
+  20260115000000          Ran       acme_blog  CreateBlogPosts
+```
 
 ## Seeders and factories
 

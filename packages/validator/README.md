@@ -124,6 +124,14 @@ $v->firstError('email');    // first error for a field, or null
 
 `validate()` runs once; calling it again, or calling `passes()`, `fails()` or `errors()`, reuses the result.
 
+Messages name a field by its input name. `attributes()` gives fields readable names for every message, built-in or custom (`:field`); `errors()` stays keyed by the input name:
+
+```php
+$v = Validator::make(['rate_limit_per_minute' => '0'], ['rate_limit_per_minute' => 'integer|min:1'])
+    ->attributes(['rate_limit_per_minute' => 'rate limit']);
+$v->errors(); // ['rate_limit_per_minute' => ['The rate limit must be at least 1.']]
+```
+
 ## Custom rules
 
 ```php

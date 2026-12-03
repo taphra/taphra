@@ -40,19 +40,22 @@ class Schedule
     }
 
     /**
-     * Forget the process-wide schedule, for tests: the next getInstance(),
-     * command() or call() starts a new, empty one (#22).
+     * Forget the process-wide schedule: the next getInstance(), command() or
+     * call() starts a new, empty one. Part of the public API since 1.1.0.
      *
      * command() and call() always add to the process-wide schedule, also
      * inside a schedule(Schedule $schedule) method that is given an instance.
      * A test that defines tasks calls this in setUp() and tearDown(), so it
-     * starts from an empty schedule and leaves none behind. The new schedule
-     * loads app/Console/Kernel.php again on runDue(): a Kernel class's
-     * schedule() runs again, a plain file of Schedule:: calls does not (PHP
-     * includes it once per process).
+     * starts from an empty schedule and leaves none behind:
      *
-     * @internal Meant for tests. Not covered by the 1.0 backward-compatibility
-     *           promise until a minor release makes it part of the public API.
+     *   protected function setUp(): void    { Schedule::reset(); }
+     *   protected function tearDown(): void { Schedule::reset(); }
+     *
+     * The new schedule loads app/Console/Kernel.php again on runDue(): a
+     * Kernel class's schedule() runs again, a plain file of Schedule:: calls
+     * does not (PHP includes it once per process).
+     *
+     * @return void
      */
     public static function reset(): void
     {

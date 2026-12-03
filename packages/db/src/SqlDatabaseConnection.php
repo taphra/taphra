@@ -289,7 +289,40 @@ SQL;
       $this->pdoInstance->exec("SET client_encoding TO '$safe'");
     }
 
+    // SQLite: "pragma.<name>" keys of $extraParams run PRAGMA <name> = <value>
+    // on the new connection. SQLite checks foreign keys only on a connection
+    // that sets foreign_keys ON; Taphra leaves it as SQLite has it (off)
+    // unless the connection's extra says `pragma.foreign_keys: ON`.
+    if ($this->typeId === self::CONNTYPE_SQLITE && !empty($extraParams)) {
+      foreach ($extraParams as $k => $v) {
+        if (stripos((string) $k, 'pragma.') === 0) {
+          $this->pdoInstance->exec(self::sqlitePragma(substr((string) $k, 7), $v));
+        }
+      }
+    }
+
     return $result;
+  }
+
+  /**
+   * The PRAGMA statement for a "pragma.<name>: <value>" entry of an SQLite
+   * connection's extra settings, e.g. PRAGMA foreign_keys = ON. true and
+   * false are ON and OFF; other values must be a word or a number.
+   *
+   * @param  string $name   The pragma, e.g. 'foreign_keys'.
+   * @param  mixed  $value  Its value, e.g. 'ON', true or 5000.
+   * @return string
+   * @throws DbException  When the name or the value is not a plain word or number.
+   */
+  private static function sqlitePragma(string $name, mixed $value): string {
+    if (is_bool($value)) {
+      $value = $value ? 'ON' : 'OFF';
+    }
+    $value = is_int($value) ? (string) $value : $value;
+    if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name) !== 1 || !is_string($value) || preg_match('/^-?[A-Za-z0-9_]+$/', $value) !== 1) {
+      throw new DbException("The SQLite setting 'pragma.{$name}' needs a pragma name and a word or number value, such as pragma.foreign_keys: ON.");
+    }
+    return "PRAGMA {$name} = {$value}";
   }
 
   /**

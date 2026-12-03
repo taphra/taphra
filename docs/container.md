@@ -81,7 +81,7 @@ $logger->info('Container ready');
 var_dump(getContainer() === getContainer()); // bool(true): one container per process
 ```
 
-The framework builds the container and boots the providers once per process: at the start of the first web request, and when `php taphra` starts (which then lists the commands each provider returns from `commands()`).
+The framework builds the container and boots the providers once per process: at the start of the first web request, on the default entry and on a PSR-15 pipeline alike (before routing, so a provider can add routes, see [Routes from a package](routing.md#routes-from-a-package)), and when `php taphra` starts (which then lists the commands each provider returns from `commands()`).
 
 ## Service providers
 

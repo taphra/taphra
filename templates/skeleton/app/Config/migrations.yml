@@ -6,7 +6,7 @@
 #   php taphra migrate              Run all pending up-migrations
 #   php taphra migrate:up [id]      Migrate up to a specific ID
 #   php taphra migrate:down [id]    Roll back to a specific ID
-#   php taphra migrate:rollback     Roll back the last batch
+#   php taphra migrate:rollback     Roll back the last migration
 #   php taphra migrate:reset        Roll back all, then run all
 #   php taphra migrate:status       Show migration state
 #   php taphra make:migration <desc> Scaffold a new migration file
@@ -17,6 +17,12 @@
 # Absolute path to the directory that contains migration files.
 # null = app/Migrations/  (default)
 path: null
+
+# More folders of migrations, each under a name (a Composer package can also
+# add its own with Migration::addPath()). Relative folders start at the
+# project root.
+# paths:
+#   reports: modules/reports/migrations
 
 # How new migration file IDs are generated:
 #   timestamp:  YYYYMMDDHHmmss (default; no clashes between developers)

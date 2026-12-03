@@ -60,6 +60,25 @@ return $loader;
     }
 
     /**
+     * Install a fixture package from test/fixtures/packages/<fixture> the way
+     * Composer would: its files under lib/<fixture>/, PSR-4 autoloading of
+     * $namespace from its src/ folder, and, when given, its service provider
+     * listed in app.providers.
+     */
+    public function installPackage(string $fixture, string $namespace, ?string $provider = null): void
+    {
+        $from = dirname(__DIR__) . '/fixtures/packages/' . $fixture;
+        self::copyTree($from, $this->root . '/lib/' . $fixture);
+        $autoload = $this->read('lib/autoload.php');
+        $line     = '$loader->addPsr4(' . var_export(rtrim($namespace, '\\') . '\\', true) . ', dirname(__DIR__) . "/lib/' . $fixture . '/src/");';
+        $this->write('lib/autoload.php', str_replace('return $loader;', $line . "\nreturn \$loader;", $autoload));
+        if ($provider !== null) {
+            $yaml = $this->read('app/Config/app.yml');
+            $this->write('app/Config/app.yml', (string) preg_replace('~^all:\n~m', "all:\n  providers:\n    - " . $provider . "\n", $yaml, 1));
+        }
+    }
+
+    /**
      * Run `php taphra <args>` in the app.
      *
      * @param list<string>          $args

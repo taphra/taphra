@@ -67,10 +67,28 @@ PHP fills `$_POST` only for form submissions. With the skeleton's default `index
 
 ```php
 // in a controller action
-$data = json_decode((string) file_get_contents('php://input'), true) ?? [];
+$data = json_decode(\Taphra\Request::rawBody(), true) ?? [];
 ```
 
 With a PSR-15 pipeline in `index.php` ([Routing](routing.md#a-middleware-pipeline-for-every-request)), `RequestBodyMiddleware` parses JSON and form bodies and the dispatcher copies the result into `$_POST`, so `Request::input()` sees JSON fields too.
+
+### The raw body
+
+`Request::rawBody()` returns the body as the client sent it, byte for byte: what a webhook's signature is computed over, an XML document, a JSON text before decoding. On the PSR-15 entry it is the body of the PSR-7 request being dispatched, in route middleware (a signature check, say) as in the action, so an in-process test can send it ([Testing](testing.md#raw-bodies-webhooks-and-xml)); on the default entry it is `php://input`.
+
+```php
+// in a RestController action receiving a signed webhook
+$payload  = \Taphra\Request::rawBody();
+$expected = hash_hmac('sha256', $payload, (string) getenv('WEBHOOK_SECRET'));
+if (!hash_equals($expected, (string) \Taphra\Request::server('HTTP_X_SIGNATURE', ''))) {
+    return $this->apiError(401, 'Bad signature');
+}
+$event = json_decode($payload, true);
+if (!is_array($event)) {
+    return $this->apiError(400, 'The body is not JSON');
+}
+return $this->json(['received' => $event['event'] ?? null]);
+```
 
 ## Uploaded files
 
@@ -158,6 +176,26 @@ $v = Validator::make(['seats' => '7'], ['seats' => 'required|even'])->validate()
 echo $v->firstError('seats'), "\n";   // seats must be an even number
 ```
 
+### Field names in messages
+
+Messages name a field by its input name. `attributes()` gives fields a readable name, used by every message, the built-in ones and the `:field` of your own rules alike. `errors()` stays keyed by the input name:
+
+<!-- run -->
+```php
+use Taphra\Validator;
+
+$v = Validator::make(
+    ['rate_limit_per_minute' => '0'],
+    ['rate_limit_per_minute' => 'required|integer|min:1', 'webhook_url' => 'required|url']
+)->attributes(['rate_limit_per_minute' => 'rate limit', 'webhook_url' => 'webhook address']);
+
+echo $v->firstError('rate_limit_per_minute'), "\n";   // The rate limit must be at least 1.
+echo $v->firstError('webhook_url'), "\n";             // The webhook address field is required.
+echo implode(', ', array_keys($v->errors())), "\n";   // rate_limit_per_minute, webhook_url
+```
+
+A field without a name keeps its input name, so validators that do not call `attributes()` give the same messages as before. A form request names its fields in an `attributes()` method (below). `$this->validate()` in a controller uses the input names.
+
 ## Validating in a controller
 
 `$this->validate($data, $rules)` validates and returns only the fields that have rules. When validation fails it ends the request itself:
@@ -212,6 +250,11 @@ class StorePostRequest extends FormRequest
     {
         return true;   // for example: \Taphra\Auth\Auth::check()
     }
+
+    public function attributes(): array
+    {
+        return ['status' => 'publishing status'];   // optional: names in the messages
+    }
 }
 ```
 
@@ -242,3 +285,4 @@ class ApiPostController extends RestController
 - `authorize()` returning false stops the request with 403 before the action runs. Validation runs when the action first asks for it: check `fails()` to answer with your own response, as above.
 - `validated()` never returns input that failed the rules: it throws `Taphra\Exceptions\ValidationException`, an HTTP 422 whose `errors()` holds the messages. Saving `validated()` data is therefore safe even in an action that forgets `fails()`.
 - `validated()` returns only the fields named in `rules()`; `all()`, `get($key, $default)` and `has($key)` read the whole input; `errors()` returns the messages per field.
+- `attributes()` is optional: it returns readable names for the fields, which the messages use (`The selected publishing status is invalid.`), as [`Validator::attributes()`](#field-names-in-messages) does.
