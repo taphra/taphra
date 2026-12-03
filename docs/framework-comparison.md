@@ -1,6 +1,6 @@
 # How Taphra compares
 
-This page is for choosing a framework. It compares Taphra 1.0 with the PHP frameworks you are most likely to weigh it against, says where each of them is the stronger choice, and lists Taphra's current limits. It contains no benchmark figures; measured numbers belong with their method on the project site.
+This page is for choosing a framework. It compares Taphra 1.1 with the PHP frameworks you are most likely to weigh it against, says where each of them is the stronger choice, and lists Taphra's current limits. It contains no benchmark figures; measured numbers belong with their method on the project site.
 
 ## In short
 
@@ -27,7 +27,7 @@ Taphra is a small full-stack framework that ships an AI layer and an MCP server 
 
 ## Features side by side
 
-| Feature | Taphra 1.0 | Laravel 13 | Symfony 8.2 | CodeIgniter 4.7 | Slim 4.15 |
+| Feature | Taphra 1.1 | Laravel 13 | Symfony 8.2 | CodeIgniter 4.7 | Slim 4.15 |
 |---|---|---|---|---|---|
 | HTML templates | Plain PHP views, layouts (built in) | Blade (built in) | Twig (built in) | Views, View Parser (built in) | Twig-View, PHP-View (official package) |
 | ORM and query builder | DataStores, query builder (built in) | Eloquent ORM (built in) | Doctrine ORM (built in) | Model, Query Builder (built in) | Doctrine (community) |
@@ -76,7 +76,7 @@ Taphra is a small full-stack framework that ships an AI layer and an MCP server 
 
 ### Next to Rails, Django, FastAPI and NestJS
 
-| Feature | Taphra 1.0 | Rails 8.1 | Django 6.1 | FastAPI 0.165 | NestJS 12.6 |
+| Feature | Taphra 1.1 | Rails 8.1 | Django 6.1 | FastAPI 0.165 | NestJS 12.6 |
 |---|---|---|---|---|---|
 | HTML templates | Plain PHP views, layouts (built in) | Action View (ERB) (built in) | Django templates (built in) | Jinja2 via Starlette (built in) | Express or Fastify view engine (community) |
 | ORM and query builder | DataStores, query builder (built in) | Active Record (built in) | Django ORM (built in) | SQLModel (official package) | TypeORM, Prisma, others (community) |

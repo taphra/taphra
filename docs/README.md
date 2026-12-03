@@ -4,7 +4,7 @@
 > These guides are published at **https://taphra.dev/docs/**, with navigation, search and the latest version. The files here are their source.
 <!-- /github-only -->
 
-These guides cover Taphra 1.0 for PHP 8.2 and later, in the order you are likely to need them. Each page covers one topic and links to the others where they meet. Examples use the layout of the `taphra/skeleton` starter.
+These guides cover Taphra 1.x for PHP 8.2 and later, in the order you are likely to need them. Each page covers one topic and links to the others where they meet. Examples use the layout of the `taphra/skeleton` starter.
 
 ## Start here
 

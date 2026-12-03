@@ -242,7 +242,7 @@ printf '%s\n' \
 
 <!-- test: output -->
 ```
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false},"prompts":{"listChanged":false}},"serverInfo":{"name":"skeleton","version":"1.0.2"}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false},"prompts":{"listChanged":false}},"serverInfo":{"name":"skeleton","version":"1.1.0"}}}
 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"id\":1,\"title\":\"Groceries\",\"body\":\"Milk, eggs, bread\",\"created_at\":\"...\",\"updated_at\":\"...\"}"}],"isError":false,"structuredContent":{"id":1,"title":"Groceries","body":"Milk, eggs, bread","created_at":"...","updated_at":"..."}}}
 {"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"No note with ID 42"}],"isError":true}}
 {"jsonrpc":"2.0","id":4,"result":{"description":"Ask the model to summarise one note.","messages":[{"role":"user","content":{"type":"text","text":"Summarise this note in one sentence.\n\nGroceries\n\nMilk, eggs, bread"}}]}}

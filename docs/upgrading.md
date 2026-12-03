@@ -20,7 +20,7 @@ Two exceptions to the rule, stated where they apply:
 Require the framework with a caret constraint (`"taphra/taphra": "^1.0"`, what the skeleton does) to receive minor and patch releases with `composer update`.
 
 ```bash
-php taphra --version            # Taphra 1.0.2
+php taphra --version            # Taphra 1.1.0
 composer show taphra/taphra     # the installed version and its dependencies
 ```
 
