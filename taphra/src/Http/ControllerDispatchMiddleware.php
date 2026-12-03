@@ -61,7 +61,7 @@ class ControllerDispatchMiddleware implements MiddlewareInterface
      * @param  callable(): ResponseInterface $handle  Handles it.
      * @return ResponseInterface  What $handle returned.
      */
-    public static function withCurrentRequest(ServerRequestInterface $request, callable $handle): ResponseInterface
+    public static function withCurrentRequest(ServerRequestInterface $request, callable $handle)
     {
         $previous      = self::$current;
         self::$current = $request;

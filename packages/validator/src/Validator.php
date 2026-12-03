@@ -142,13 +142,14 @@ class Validator
      *
      * A later call adds to the names of an earlier one. Called after the
      * validation ran, the messages are made again on the next errors(),
-     * fails() or passes().
+     * fails() or passes(). No native return type, so that a subclass's own
+     * attributes(array $names), with or without one, stays compatible.
      *
      * @param  array<string, string> $names  Input name => readable name.
      * @return $this
      * @throws \InvalidArgumentException  When a name is not a string.
      */
-    public function attributes(array $names): self
+    public function attributes(array $names)
     {
         foreach ($names as $field => $name) {
             if (!is_string($name)) {

@@ -447,12 +447,15 @@ class Request
      * (where php://input is empty) in every middleware of its pipeline; on the
      * default entry, outside a request, or when that body is empty, php://input.
      *
+     * No native return type, so that a subclass's own static rawBody(),
+     * with or without one, stays compatible.
+     *
      *   $payload = Request::rawBody();
      *   $valid   = hash_equals(hash_hmac('sha256', $payload, $secret), Request::server('HTTP_X_SIGNATURE', ''));
      *
      * @return string  The body; '' when the request has none.
      */
-    public static function rawBody(): string
+    public static function rawBody()
     {
         $request = Http\ControllerDispatchMiddleware::currentRequest();
         if ($request !== null) {

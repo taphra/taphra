@@ -670,7 +670,7 @@ class FrontController extends TaphraObject
      * @param  string $class  A class name, without a leading backslash.
      * @return string|null
      */
-    public static function appControllerName(string $class): ?string
+    public static function appControllerName(string $class)
     {
         if (strlen($class) <= 10 || strcasecmp(substr($class, -10), 'Controller') !== 0) {
             return null;

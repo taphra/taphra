@@ -22,7 +22,9 @@ A minor release with no breaking change; see the [upgrade note](docs/upgrade/1.0
 - The PSR-15 entry (`ActionDispatcherMiddleware`) boots the service providers before routing, as the default entry already did, so providers run on its first request too and can add routes. (#18)
 - `Schedule::reset()` is public API: it was marked `@internal` in 1.0.2. An app's tests call it in `setUp()` and `tearDown()` to start from an empty schedule, as the scheduler guide now shows. (#22)
 - `HttpTestCase` puts the request headers in `$_SERVER` while a request runs (so `isHtmx()`, `Request::headers()` and the `X-CSRF-Token` check see them) and starts each request with status 200; the `htmxPushUrl()`, `htmxReswap()`, `htmxRetarget()` and `htmxTriggerEvent()` headers also reach the PSR-7 response. (#11)
+- The methods 1.1.0 adds to classes apps extend declare no native return type, so a subclass method of the same name with or without one keeps loading where its parameters are compatible; the [upgrade note](docs/upgrade/1.0.2-1.1.0.md#new-method-names-on-classes-you-extend) lists each with what such a method must match. A public controller action named `seeOther` is no longer reachable by URL. (#11, #12, #18, #19, #20)
 
+### Fixed
 ### Fixed
 
 - A response header set several times with different letter cases (`X-Probe`, then `x-probe`, then `X-Probe`) reaches the PSR-7 response with the last value set, as with PHP's `header()`; the header collector of `RestController::header()`, `RestController::emitHeader()` and `Controller::header()` kept one entry per spelling, so an older value could win. (#11)

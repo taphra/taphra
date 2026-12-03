@@ -226,6 +226,10 @@ abstract class HttpTestCase extends TestCase
      *
      *   $this->sendRaw('PUT', '/api/feed', '<feed/>', 'application/xml');
      *
+     * sendRaw() and postRaw() declare no native return type, so that a test
+     * base class's own method of the same name, with or without one, stays
+     * compatible.
+     *
      * @param string $method       HTTP method (POST, PUT, PATCH, ...).
      * @param string $path         Request URI path, with an optional query string.
      * @param string $body         The body, byte for byte.
@@ -233,7 +237,7 @@ abstract class HttpTestCase extends TestCase
      * @param array  $headers      Other request headers (a Content-Type here is replaced by $contentType).
      * @return TestResponse
      */
-    public function sendRaw(string $method, string $path, string $body, string $contentType, array $headers = []): TestResponse
+    public function sendRaw(string $method, string $path, string $body, string $contentType, array $headers = [])
     {
         foreach (array_keys($headers) as $name) {
             if (strcasecmp((string) $name, 'Content-Type') === 0) {
@@ -259,7 +263,7 @@ abstract class HttpTestCase extends TestCase
      * @param array  $headers      Other request headers.
      * @return TestResponse
      */
-    public function postRaw(string $path, string $body, string $contentType, array $headers = []): TestResponse
+    public function postRaw(string $path, string $body, string $contentType, array $headers = [])
     {
         return $this->sendRaw('POST', $path, $body, $contentType, $headers);
     }

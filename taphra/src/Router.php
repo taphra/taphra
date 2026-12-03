@@ -434,6 +434,9 @@ class Router extends TaphraObject
      * wrong method, the middleware on both entries, and the action checks of
      * FrontController::isDispatchableAction().
      *
+     * Declared without a native return type, so that a subclass's own
+     * method of the same name stays compatible.
+     *
      * Package routes live in memory only: `php taphra optimize` freezes the
      * app's routes, and the provider adds these again at boot, so they are
      * served from a frozen app as well, and once per worker in FrankenPHP
@@ -451,7 +454,7 @@ class Router extends TaphraObject
      *                                    or a target does not name its controller (a %1 placeholder
      *                                    cannot choose a package's controller).
      */
-    public function addPackageRoutes(string $controllerNamespace, array $routes, array $middleware = []): self
+    public function addPackageRoutes(string $controllerNamespace, array $routes, array $middleware = [])
     {
         $namespace = ltrim($controllerNamespace, '\\');
         if (preg_match(self::CLASS_NAME, $namespace) !== 1) {

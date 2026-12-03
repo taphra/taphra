@@ -114,7 +114,8 @@ class Migration
      * Folders listed under `paths:` in migrations.yml come before the ones
      * added here, and a relative folder starts at the project root.
      *
-     * Adding the same name and folder again does nothing.
+     * Adding the same name and folder again does nothing. No native return
+     * type, so that a subclass's own static addPath() stays compatible.
      *
      * @param  string $name  Lower-case letters, digits and underscores, starting with a letter, at
      *                       most 40 characters; not "app".
@@ -123,7 +124,7 @@ class Migration
      * @throws \InvalidArgumentException  For a bad name, an empty folder path, or a name already added
      *                                    for another folder.
      */
-    public static function addPath(string $name, string $path): void
+    public static function addPath(string $name, string $path)
     {
         self::assertFolderName($name, 'Migration::addPath()');
         $folder = rtrim($path, '/\\');
