@@ -15,6 +15,7 @@ class PrioAppController extends \Taphra\Controller
 {
     public function index(): string { return 'APP'; }
     public function stats(): string { return 'app stats'; }
+    public function stats_dark(): string { return 'app stats dark'; }
     public function destroy(): string { return 'app destroyed'; }
     public function open(): string { return 'app open'; }
 }
@@ -29,21 +30,13 @@ class PrioDenyMiddleware implements MiddlewareInterface
     }
 }
 
-/** Lets every request through. */
-class PrioPassMiddleware implements MiddlewareInterface
-{
-    public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
-    {
-        return $handler->handle($request);
-    }
-}
-
 /**
  * A package route never answers what the app's own routes match or guard
  * (#18): a path an app route declares, for any method (HEAD included), stays
- * the app's, and a package route that targets an action the app's routes
- * bind needs their middleware and methods. Checked on both entries, with a
- * fresh router per test.
+ * the app's, and a package route cannot target an app controller at all, so
+ * the guards of the app's routes, their themed variants and wildcard targets
+ * included, work as in 1.0.2 whatever packages are registered. Checked on
+ * both entries, with a fresh router per test.
  */
 #[Group('integration')]
 class PackageRouteAppPriorityTest extends HttpTestCase
@@ -115,10 +108,10 @@ class PackageRouteAppPriorityTest extends HttpTestCase
         $router->addRoute('GET', '/prio-private', 'prioapp/index', '', [PrioDenyMiddleware::class]);
         $this->assertSame([405, 405], $this->bothEntries('HEAD', '/prio-private'), 'before any package');
 
-        $router->addPackageRoutes('Unused\\Controllers', ['GET /prio-private' => '\\PrioAppController/index']);
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /prio-private' => 'post/index']);
         $this->assertSame([401, 401], $this->bothEntries('GET', '/prio-private'));
         $this->assertSame([405, 405], $this->bothEntries('HEAD', '/prio-private'));
-        $this->dispatch('HEAD', '/prio-private')->assertHeader('Allow', 'GET')->assertDontSee('APP');
+        $this->dispatch('HEAD', '/prio-private')->assertHeader('Allow', 'GET')->assertDontSee('blog index');
     }
 
     public function testAPathTheAppServesForOtherMethodsStaysTheApps(): void
@@ -138,31 +131,45 @@ class PackageRouteAppPriorityTest extends HttpTestCase
         $this->dispatch('PUT', '/prio-any/1')->assertBodyEquals('app open');
     }
 
-    public function testAPackageRouteNeedsTheMiddlewareTheAppPutsOnTheAction(): void
+    public function testAPackageRouteCannotTargetAnAppController(): void
     {
         $router = Router::getInstance();
-        $router->addRouteGroup('/prio-admin', ['GET /stats' => 'prioapp/stats'], [PrioDenyMiddleware::class]);
-        $router->addPackageRoutes('Unused\\Controllers', ['GET /prio-pkg-stats' => '\\PrioAppController/stats']);
-
-        $this->assertSame([404, 404], $this->bothEntries('GET', '/prio-pkg-stats'));
-        $this->dispatch('GET', '/prio-pkg-stats')->assertDontSee('app stats');
-
-        // With the app's middleware on the package route too, it is served.
-        $router->addRouteGroup('/prio-open', ['GET /' => 'prioapp/index'], [PrioPassMiddleware::class]);
-        $router->addPackageRoutes('Unused\\Controllers', ['GET /prio-pkg-index' => '\\PrioAppController/index'], [PrioPassMiddleware::class]);
-        $this->assertSame([200, 200], $this->bothEntries('GET', '/prio-pkg-index'));
-        $router->addPackageRoutes('Unused\\Controllers', ['GET /prio-pkg-index-bare' => '\\PrioAppController/index']);
-        $this->assertSame([404, 404], $this->bothEntries('GET', '/prio-pkg-index-bare'));
+        foreach (['\\PrioAppController/stats_dark', '\\PrioAppController/open', 'App\\Controllers\\PrioAppController/open'] as $target) {
+            try {
+                $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /prio-alias' => $target]);
+                $this->fail('refused: ' . $target);
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString("the route 'GET /prio-alias' targets", $e->getMessage());
+            }
+        }
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prio-alias'));
     }
 
-    public function testAPackageRouteKeepsToTheMethodsTheAppAllowsOnTheAction(): void
+    public function testAThemedVariantOfAGuardedActionStaysAsIn102(): void
     {
         $router = Router::getInstance();
-        $router->addRoute('POST', '/prio/destroy', 'prioapp/destroy');
-        $router->addPackageRoutes('Unused\\Controllers', ['GET /prio-pkg-destroy' => '\\PrioAppController/destroy']);
+        $router->addRoute('GET', '/prio-guard', 'prioapp/stats', '', [PrioDenyMiddleware::class]);
+        // The convention URL of the themed variant follows its guarded base action.
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prioapp/stats_dark'));
 
-        $this->assertSame([405, 405], $this->bothEntries('GET', '/prio-pkg-destroy'));
-        $this->dispatch('GET', '/prio-pkg-destroy')->assertHeader('Allow', 'POST')->assertDontSee('app destroyed');
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /prio-variant' => 'post/index', 'GET /prio-call/(\\w+)' => 'post/%1']);
+        $this->assertSame([401, 401], $this->bothEntries('GET', '/prio-guard'));
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prioapp/stats_dark'));
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prioapp/stats'));
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prio-call/stats_dark'), 'a package action, not the app\'s');
+    }
+
+    public function testAnAppWildcardGuardStaysAsIn102(): void
+    {
+        $router = Router::getInstance();
+        $router->addRoute('GET', '/prio-wild/{controller}/{action}', '%1/%2', '', [PrioDenyMiddleware::class]);
+        $this->assertSame([401, 401], $this->bothEntries('GET', '/prio-wild/prioapp/open'));
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prioapp/open'));
+
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /prio-blog' => 'post/index']);
+        $this->assertSame([401, 401], $this->bothEntries('GET', '/prio-wild/prioapp/open'));
+        $this->assertSame([404, 404], $this->bothEntries('GET', '/prioapp/open'));
+        $this->assertSame([200, 200], $this->bothEntries('GET', '/prio-blog'));
     }
 
     public function testAPackagesOwnControllerIsNotAffected(): void

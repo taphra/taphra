@@ -22,7 +22,6 @@ class NewMethodSignaturesTest extends TestCase
         ['Taphra\Testing\HttpTestCase', 'sendRaw', 'public', false, 'string $method, string $path, string $body, string $contentType, array $headers = []'],
         ['Taphra\Request', 'rawBody', 'public', true, ''],
         ['Taphra\Router', 'addPackageRoutes', 'public', false, 'string $controllerNamespace, array $routes, array $middleware = []'],
-        ['Taphra\Router', 'appRouteBinding', 'public', false, 'string $controller, string $action'],
         ['Taphra\Migration', 'addPath', 'public', true, 'string $name, string $path'],
         ['Taphra\TableBlueprint', 'foreign', 'public', false, "\$columns, \$refTable, \$refColumns = 'id', \$onDelete = 'RESTRICT', \$onUpdate = 'RESTRICT', \$name = null"],
         ['Taphra\TableBlueprint', 'getForeignKeys', 'public', false, ''],

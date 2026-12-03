@@ -96,9 +96,6 @@ class Router extends TaphraObject
     /** @var array<string, array{methods?: array<string, true>, middleware?: array<string, mixed>}>|null see routeBinding() */
     private $bindings = null;
 
-    /** @var array<string, array{methods?: array<string, true>, middleware?: array<string, mixed>}> the app routes' part of $bindings, see appRouteBinding() */
-    private $appBindings = [];
-
     /** @var array<int, array{prefix: string, middleware: string[], routes: array}> */
     private $groups = [];
 
@@ -409,11 +406,15 @@ class Router extends TaphraObject
      *
      * A target names a controller of $controllerNamespace the way an app's
      * target names one of App\Controllers ('post/show' is PostController's
-     * show()), or a class by its full name ('Acme\Blog\Admin\PageController/edit').
-     * The target is stored with the full class name, which `route:list`
-     * shows. A full class name can only come from a declared route: request
-     * paths never hold a backslash, so the /controller/action convention
-     * cannot reach a package controller.
+     * show()), or a class of that namespace by its full name, a sub-namespace
+     * included ('Acme\Blog\Controllers\Admin\PageController/edit'). A
+     * package route only reaches the package's own controllers: a target
+     * outside the namespace (an app controller, another namespace, a global
+     * class) is refused when the routes are added, and so is the app's own
+     * controller namespace (APP_NAMESPACE\Controllers). The target is stored
+     * with the full class name, which `route:list` shows. Request paths never
+     * hold a backslash, so the /controller/action convention cannot reach a
+     * package controller.
      *
      * The app keeps priority, whatever order the routes were added in:
      *   - a path that a route of the app (routes.yml, addRoute(),
@@ -421,10 +422,9 @@ class Router extends TaphraObject
      *     route never answers it, and a method the app does not serve there
      *     gets the app's 405 (HEAD included);
      *   - the home page "/" stays the app's app.default_controller when one is set;
-     *   - a package route that targets an action the app's routes bind runs
-     *     only with the middleware they put on it (else 404) and for the
-     *     methods they allow (else 405);
-     *   - a route name the app uses keeps the app's path.
+     *   - a route name the app uses keeps the app's path;
+     *   - the app's controllers are reached only by the app's own routes and
+     *     convention URLs, with their guards, as before any package.
      * Between packages the route added first wins, for the same method and
      * path, and a HEAD request is answered by a package's GET route when no
      * package declares HEAD for the path. Like any declared route, a package
@@ -450,9 +450,10 @@ class Router extends TaphraObject
      *                                        in routes.yml.
      * @param  string[] $middleware           PSR-15 middleware class names run before each of these routes.
      * @return $this
-     * @throws \InvalidArgumentException  When the namespace is not a namespace, an entry is not a route,
-     *                                    or a target does not name its controller (a %1 placeholder
-     *                                    cannot choose a package's controller).
+     * @throws \InvalidArgumentException  When the namespace is not a namespace or is the app's controller
+     *                                    namespace, an entry is not a route, or a target does not name a
+     *                                    controller of the namespace (a %1 placeholder cannot choose one);
+     *                                    the message names the route. Nothing is added then.
      */
     public function addPackageRoutes(string $controllerNamespace, array $routes, array $middleware = [])
     {
@@ -460,6 +461,15 @@ class Router extends TaphraObject
         if (preg_match(self::CLASS_NAME, $namespace) !== 1) {
             throw new \InvalidArgumentException(
                 "addPackageRoutes(): '{$controllerNamespace}' is not a namespace, such as 'Acme\\Blog\\Controllers'."
+            );
+        }
+        $appControllers = defined('APP_NAMESPACE') && trim((string) APP_NAMESPACE, '\\') !== ''
+            ? trim((string) APP_NAMESPACE, '\\') . '\\Controllers'
+            : '';
+        if ($appControllers !== '' && self::inNamespace($namespace, $appControllers, true)) {
+            throw new \InvalidArgumentException(
+                "addPackageRoutes(): '{$namespace}' is the app's controller namespace; declare the app's routes in "
+                . 'routes.yml or with addRoute(), where its route guards apply.'
             );
         }
 
@@ -486,8 +496,8 @@ class Router extends TaphraObject
 
         // Check every target before adding any, so a mistake adds nothing.
         $targets = [];
-        foreach ($entries as $i => [, , $target]) {
-            $targets[$i] = self::packageTarget($target, $namespace);
+        foreach ($entries as $i => [$section, $path, $target]) {
+            $targets[$i] = self::packageTarget($target, $namespace, $section . ' ' . $path);
         }
 
         $this->bindings = null;
@@ -528,27 +538,32 @@ class Router extends TaphraObject
     /**
      * The stored form of a package route target: the controller segment
      * becomes a full class name ('post/show' in Acme\Blog\Controllers is
-     * 'Acme\Blog\Controllers\PostController/show'); a segment that is
-     * already a class name (it has a backslash, a leading one for a global
-     * class) is kept, with a leading backslash only for a global class, which
-     * FrontController then takes as a class name too. The action, arguments
-     * and query string are kept as given.
+     * 'Acme\Blog\Controllers\PostController/show'). A segment that is
+     * already a class name (it has a backslash) is kept, without a leading
+     * backslash, when it is inside the package's namespace (a sub-namespace
+     * such as Acme\Blog\Controllers\Admin\PageController included). The
+     * action, arguments and query string are kept as given.
+     *
+     * A package route only reaches the package's own controllers: a class
+     * outside the namespace (an app controller, another package's, a global
+     * class) is refused, so a package can never route around the guards of
+     * the app's routes.
      *
      * @param  mixed  $target     The target as the package wrote it.
      * @param  string $namespace  The package's controller namespace.
+     * @param  string $route      The route, 'METHOD /path', for the messages.
      * @return string
-     * @throws \InvalidArgumentException  When the target is not a string naming a controller.
+     * @throws \InvalidArgumentException  When the target is not a string naming a controller of the namespace.
      */
-    private static function packageTarget(mixed $target, string $namespace): string
+    private static function packageTarget(mixed $target, string $namespace, string $route): string
     {
         if (!is_string($target)) {
-            throw new \InvalidArgumentException('addPackageRoutes(): a route target must be a string such as \'post/show\'.');
+            throw new \InvalidArgumentException("addPackageRoutes(): the target of '{$route}' must be a string such as 'post/show'.");
         }
         $parts      = explode('?', $target, 2);
         $segments   = explode('/', ltrim($parts[0], '/'), 2);
         $controller = ltrim($segments[0], '\\');
         if (str_contains($segments[0], '\\')) {
-            // A full class name; a leading backslash names a global class.
             $class = $controller;
         } elseif (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $controller) === 1) {
             $class = $namespace . '\\' . ucfirst($controller) . 'Controller';
@@ -557,12 +572,31 @@ class Router extends TaphraObject
         }
         if (preg_match(self::CLASS_NAME, $class) !== 1) {
             throw new \InvalidArgumentException(
-                "addPackageRoutes(): the target '{$target}' must start with its controller, such as 'post/show' "
-                . "or a full class name; a placeholder such as %1 cannot choose a package's controller."
+                "addPackageRoutes(): the target '{$target}' of '{$route}' must start with its controller, such as "
+                . "'post/show' or a full class name; a placeholder such as %1 cannot choose a package's controller."
             );
         }
-        $stored = (str_contains($class, '\\') ? $class : '\\' . $class) . (isset($segments[1]) ? '/' . $segments[1] : '');
+        if (!self::inNamespace($class, $namespace, false)) {
+            throw new \InvalidArgumentException(
+                "addPackageRoutes(): the route '{$route}' targets {$class}, which is not a controller of {$namespace}. "
+                . 'A package route can only target the controllers of the namespace it is added with; the app '
+                . 'routes to other controllers in routes.yml or with addRoute().'
+            );
+        }
+        $stored = $class . (isset($segments[1]) ? '/' . $segments[1] : '');
         return isset($parts[1]) ? $stored . '?' . $parts[1] : $stored;
+    }
+
+    /**
+     * Whether $name is inside the namespace $namespace (compared without
+     * regard to letter case, as PHP compares class names): a class or
+     * namespace below it, or, with $orEqual, the namespace itself.
+     */
+    private static function inNamespace(string $name, string $namespace, bool $orEqual): bool
+    {
+        $prefix = strtolower(rtrim($namespace, '\\')) . '\\';
+        $lower  = strtolower(ltrim($name, '\\'));
+        return str_starts_with($lower, $prefix) || ($orEqual && $lower . '\\' === $prefix);
     }
 
     /**
@@ -680,12 +714,11 @@ class Router extends TaphraObject
         if ($this->bindings === null) {
             $this->bindings = [];
             $sections = ['ALL' => $this->urlMap ?? []] + $this->methodMap;
-            $this->appBindings = [];
             foreach ($sections as $method => $map) {
                 foreach ((array) $map as $pattern => $target) {
                     $plain = '/' . ltrim(str_replace('\\/', '/', (string) $pattern), '/');
                     $mw    = $this->routeMiddleware['/^' . $pattern . '$/i'] ?? ($this->routeMiddleware['static:' . $plain] ?? []);
-                    $this->addBinding((string) $method, $target, $mw, true);
+                    $this->addBinding((string) $method, $target, $mw);
                 }
             }
             foreach ($this->packageMap as $method => $map) {
@@ -710,9 +743,8 @@ class Router extends TaphraObject
      * @param string   $method      The route's method section ('ALL' for any method).
      * @param mixed    $target      The route target.
      * @param string[] $middleware  The route's middleware.
-     * @param bool     $app         Whether it is a route of the app (not a package's).
      */
-    private function addBinding(string $method, mixed $target, array $middleware, bool $app = false): void
+    private function addBinding(string $method, mixed $target, array $middleware): void
     {
         $bindKey = $this->bindingKey(is_string($target) ? $target : '');
         if ($bindKey === null) {
@@ -722,38 +754,6 @@ class Router extends TaphraObject
         foreach ($middleware as $m) {
             $this->bindings[$bindKey]['middleware'][$m] = $m;
         }
-        if ($app) {
-            $this->appBindings[$bindKey]['methods'][$method] = true;
-            foreach ($middleware as $m) {
-                $this->appBindings[$bindKey]['middleware'][$m] = $m;
-            }
-        }
-    }
-
-    /**
-     * How the app's own routes (not the packages') bind a controller action,
-     * as routeBinding() reports it, but only from routes that name this
-     * controller (a route whose target makes the controller a placeholder,
-     * %1/%2, is left out). FrontController checks it when a package route
-     * matched, so a package route never reaches an action the app's routes
-     * guard without their middleware, or by a method they do not allow.
-     *
-     * @internal
-     *
-     * @param  string $controller  The controller, as a route target or a request names it.
-     * @param  string $action      The action.
-     * @return array{methods: list<string>, middleware: list<string>}
-     */
-    public function appRouteBinding(string $controller, string $action)
-    {
-        $this->bindingFor('');   // builds the bindings when needed
-        $ctrl  = self::bindingController($controller);
-        $exact = $this->appBindings[$ctrl . '/' . strtolower($action)] ?? [];
-        $any   = $this->appBindings[$ctrl . '/*'] ?? [];
-        return [
-            'methods'    => array_values(array_unique(array_merge(array_keys($exact['methods'] ?? []), array_keys($any['methods'] ?? [])))),
-            'middleware' => array_values(array_unique(array_merge(array_values($exact['middleware'] ?? []), array_values($any['middleware'] ?? [])), SORT_REGULAR)),
-        ];
     }
 
     /**

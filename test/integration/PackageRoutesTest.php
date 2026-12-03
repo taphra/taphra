@@ -17,7 +17,7 @@ class PackageRoutesAppController extends \Taphra\Controller
     public function index(): string { return 'app route'; }
 }
 
-/** A global app controller that a package route names in full, with middleware. */
+/** A global app controller that an app route names in full, with middleware. */
 class PackageRoutesGuardedController extends \Taphra\Controller
 {
     public function secret(): string { return 'guarded secret'; }
@@ -95,7 +95,7 @@ class PackageRoutesTest extends HttpTestCase
         $router->addRoute('POST', '/pr-guarded/{id}/destroy', 'App\\Controllers\\PrGuardController/destroy');
         $router->addRouteGroup('/pr-guarded-admin', ['GET /stats' => '\\App\\Controllers\\PrGuardController/stats'], [PackageRoutesDenyMiddleware::class]);
         $router->addRoute('GET', '/pr-guarded/who', 'App\\Controllers\\PrGuardController/whoAmI');
-        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-pkg-guard' => '\\PackageRoutesGuardedController/secret'], [PackageRoutesDenyMiddleware::class]);
+        $router->addRouteGroup('/pr-global-guard', ['GET /secret' => '\\PackageRoutesGuardedController/secret'], [PackageRoutesDenyMiddleware::class]);
         $router->addRoute('GET', '/pr-not-a-controller', '\\ArrayObject/count');
     }
 
@@ -166,7 +166,7 @@ class PackageRoutesTest extends HttpTestCase
         $this->get('/prGuard/destroy/3')->assertStatus(405)->assertHeader('Allow', 'POST')->assertDontSee('destroyed');
         $this->get('/pr-guarded-admin/stats')->assertUnauthorized();
         $this->get('/prGuard/stats')->assertNotFound()->assertDontSee('guarded stats');
-        $this->get('/pr-pkg-guard')->assertUnauthorized();
+        $this->get('/pr-global-guard/secret')->assertUnauthorized();
         $this->get('/packageroutesguarded/secret')->assertNotFound()->assertDontSee('guarded secret');
     }
 
@@ -287,5 +287,48 @@ class PackageRoutesTest extends HttpTestCase
                 $this->assertStringContainsString('addPackageRoutes()', $e->getMessage());
             }
         }
+    }
+
+    public function testAPackageRouteOnlyTargetsTheControllersOfItsNamespace(): void
+    {
+        $router = Router::getInstance();
+        $before = count($router->getRoutes());
+        foreach ([
+            '\\PackageRoutesAppController/index',                 // a global (app) class
+            'App\\Controllers\\PrGuardController/stats',           // an app controller by its full name
+            '\\App\\Controllers\\PrGuardController/destroy',
+            'Other\\Package\\Controllers\\ThingController/index', // another namespace
+            'Acme\\Blog\\ControllersX\\PostController/index',      // a namespace that only starts the same
+        ] as $target) {
+            try {
+                $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-blog-ok' => 'post/index', 'GET /pr-outside' => $target]);
+                $this->fail('refused: ' . $target);
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString("the route 'GET /pr-outside' targets", $e->getMessage(), $target);
+                $this->assertStringContainsString('which is not a controller of Acme\\Blog\\Controllers', $e->getMessage());
+            }
+        }
+        $this->assertCount($before, $router->getRoutes(), 'nothing of a refused call is added');
+
+        // A class of a sub-namespace is the package's own.
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', ['GET /pr-sub-ns' => 'acme\\blog\\controllers\\Admin\\StatsController/index']);
+        $this->assertContains(['method' => 'GET', 'pattern' => '\\/pr-sub-ns', 'target' => 'acme\\blog\\controllers\\Admin\\StatsController/index', 'package' => true], $router->getRoutes());
+    }
+
+    public function testTheAppsControllerNamespaceIsNotAPackages(): void
+    {
+        $router = Router::getInstance();
+        foreach (['App\\Controllers', '\\App\\Controllers', 'app\\controllers\\Admin'] as $namespace) {
+            try {
+                $router->addPackageRoutes($namespace, ['GET /pr-app-ns' => 'prGuard/stats']);
+                $this->fail('refused: ' . $namespace);
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringContainsString("is the app's controller namespace", $e->getMessage());
+            }
+        }
+        $this->get('/pr-app-ns')->assertNotFound();
+        // App\ControllersExtra is not App\Controllers.
+        $router->addPackageRoutes('App\\ControllersExtra', ['GET /pr-app-ns-extra' => 'thing/index']);
+        $this->addToAssertionCount(1);
     }
 }
