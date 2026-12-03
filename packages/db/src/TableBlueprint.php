@@ -272,7 +272,7 @@ class TableBlueprint
      * @param  string                   $onDelete    CASCADE, RESTRICT, SET NULL, SET DEFAULT or NO ACTION (default RESTRICT).
      * @param  string                   $onUpdate    The same choices (default RESTRICT).
      * @param  string|null              $name        The constraint name; default fk_<table>_<columns>, shortened
-     *                                               to 63 characters with a hash when longer.
+     *                                               to 63 bytes with a hash when longer.
      * @return $this
      * @throws \InvalidArgumentException  When a column list is empty, the two lists differ in length,
      *                                    or an action is not one of the five above.
@@ -301,13 +301,23 @@ class TableBlueprint
     }
 
     /**
-     * A default constraint name that fits every driver: names longer than 63
-     * characters (PostgreSQL's limit; MySQL's is 64) keep their first 54
-     * characters, an underscore and 8 characters of their MD5 hash.
+     * A default constraint name that fits every driver: a name longer than
+     * 63 bytes (PostgreSQL's limit; MySQL's is 64 characters) keeps at most
+     * its first 54 bytes, cut at a character boundary so that a UTF-8 name
+     * stays valid UTF-8, then an underscore and 8 characters of its MD5
+     * hash. The same name always gives the same result.
      */
     private static function defaultConstraintName(string $name): string
     {
-        return strlen($name) <= 63 ? $name : substr($name, 0, 54) . '_' . substr(md5($name), 0, 8);
+        if (strlen($name) <= 63) {
+            return $name;
+        }
+        $cut = 54;
+        // Do not split a multi-byte character: back up to its first byte.
+        while ($cut > 0 && (ord($name[$cut]) & 0xC0) === 0x80) {
+            $cut--;
+        }
+        return substr($name, 0, $cut) . '_' . substr(md5($name), 0, 8);
     }
 
     /**

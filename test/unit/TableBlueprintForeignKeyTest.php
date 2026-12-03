@@ -94,6 +94,25 @@ class TableBlueprintForeignKeyTest extends TestCase
         $this->assertSame($full . '_given', $t->getForeignKeys()[1]['name'], 'a name you give is used as it is');
     }
 
+    public function testShorteningKeepsAUtf8NameValid(): void
+    {
+        $table = 'a' . str_repeat('界', 19);   // 58 bytes of valid UTF-8
+        $t = new TableBlueprint($table);
+        $t->integer('pid');
+        $t->foreign('pid', 'parents');
+        $name = $t->getForeignKeys()[0]['name'];
+        $full = 'fk_' . $table . '_pid';
+        $this->assertLessThanOrEqual(63, strlen($name));
+        $this->assertTrue(mb_check_encoding($name, 'UTF-8'), 'the name is valid UTF-8');
+        $this->assertTrue(mb_check_encoding($t->toCreateDDL(DatabaseConnection::CONNTYPE_POSTGRES), 'UTF-8'), 'so is the DDL');
+        $this->assertStringStartsWith('fk_a' . str_repeat('界', 16), $name);
+        $this->assertStringEndsWith('_' . substr(md5($full), 0, 8), $name);
+
+        $again = new TableBlueprint($table);
+        $again->foreign('pid', 'parents');
+        $this->assertSame($name, $again->getForeignKeys()[0]['name'], 'the same name every time');
+    }
+
     public function testNamesAreQuoted(): void
     {
         $t = new TableBlueprint('a"b');
