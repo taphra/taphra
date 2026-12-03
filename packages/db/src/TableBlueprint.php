@@ -255,7 +255,8 @@ class TableBlueprint
      * (integer('client_id') for a table whose key is id()).
      *
      * SQL Server has no RESTRICT: there it is written NO ACTION, which also
-     * refuses the change. SQLite checks foreign keys only on a connection
+     * refuses the change. MySQL rejects SET DEFAULT: create() throws an
+     * InvalidArgumentException for it on a MySQL connection. SQLite checks foreign keys only on a connection
      * that turns them on (PRAGMA foreign_keys = ON, `pragma.foreign_keys: ON`
      * in the connection's `extra`).
      *
@@ -405,13 +406,22 @@ class TableBlueprint
     /**
      * One foreign key of foreign() as a table constraint of CREATE TABLE.
      * On SQL Server, which has no RESTRICT, RESTRICT is written NO ACTION.
+     * MySQL rejects SET DEFAULT, so a foreign key with it is refused there
+     * (no other action is put in its place).
      *
      * @param  array{columns: list<string>, table: string, refColumns: list<string>, onDelete: string, onUpdate: string, name: string} $fk
      * @param  int $typeId DatabaseConnection::CONNTYPE_*
      * @return string
+     * @throws \InvalidArgumentException  For SET DEFAULT on MySQL.
      */
     private function foreignKeySQL(array $fk, $typeId)
     {
+        if ($typeId === DatabaseConnection::CONNTYPE_MYSQL && in_array('SET DEFAULT', [$fk['onDelete'], $fk['onUpdate']], true)) {
+            throw new \InvalidArgumentException(
+                "foreign(): MySQL does not accept SET DEFAULT (InnoDB rejects the table); the foreign key {$fk['name']} "
+                . 'on ' . $this->table . ' needs CASCADE, RESTRICT, SET NULL or NO ACTION there.'
+            );
+        }
         $cols    = implode(', ', array_map(fn ($c) => $this->_q($c, $typeId), $fk['columns']));
         $refCols = implode(', ', array_map(fn ($c) => $this->_q($c, $typeId), $fk['refColumns']));
         $action  = static function (string $a) use ($typeId): string {

@@ -64,6 +64,24 @@ class TableBlueprintForeignKeyTest extends TestCase
         $this->assertStringContainsString('ON DELETE CASCADE ON UPDATE SET DEFAULT', $t->toCreateDDL(DatabaseConnection::CONNTYPE_MSSQL));
     }
 
+    public function testMysqlRefusesSetDefault(): void
+    {
+        foreach ([['SET DEFAULT', 'RESTRICT'], ['CASCADE', 'set default']] as [$onDelete, $onUpdate]) {
+            $t = $this->projects(fn (TableBlueprint $t) => $t->foreign('client_id', 'clients', 'id', $onDelete, $onUpdate));
+            try {
+                $t->toCreateDDL(DatabaseConnection::CONNTYPE_MYSQL);
+                $this->fail('MySQL rejects SET DEFAULT');
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('MySQL does not accept SET DEFAULT', $e->getMessage());
+                $this->assertStringContainsString('fk_projects_client_id on projects', $e->getMessage());
+            }
+            // The other drivers accept it.
+            foreach ([DatabaseConnection::CONNTYPE_SQLITE, DatabaseConnection::CONNTYPE_POSTGRES, DatabaseConnection::CONNTYPE_MSSQL] as $typeId) {
+                $this->assertStringContainsString('SET DEFAULT', $t->toCreateDDL($typeId));
+            }
+        }
+    }
+
     public function testCompositeKeyAndAName(): void
     {
         $t = new TableBlueprint('grants');
