@@ -255,6 +255,9 @@ class FrontController extends TaphraObject
      *   - a themed variant named in the URL (destroy_dark) that no route
      *     binds follows the rules of its base action (destroy).
      *
+     * A package route (Router::addPackageRoutes()) that targets an action
+     * the app's own routes bind also passes guardPackageRoute().
+     *
      * Strict mode (app.routing.strict: true, on in the skeleton) adds:
      *   - POST, PUT, PATCH, DELETE (any unsafe method) reach an action only
      *     through a route of that method section (POST: ...); the convention
@@ -273,6 +276,9 @@ class FrontController extends TaphraObject
         $strict     = self::strictRouting();
 
         if ($resolution['matched']) {
+            if (!empty($resolution['package'])) {
+                self::guardPackageRoute($router, $controller, $action, $method);
+            }
             // A method section (GET:, POST: ...) names its verb.
             if ($resolution['section'] !== 'ALL' || !$strict) {
                 return;
@@ -313,6 +319,41 @@ class FrontController extends TaphraObject
         if (self::strictRouting()) {
             self::refuseUnsafeMethodWithoutItsRoute($methods, $method);
         }
+        if ($methods === [] || in_array('ALL', $methods, true)) {
+            return;
+        }
+        if (in_array($method, $methods, true) || ($method === 'HEAD' && in_array('GET', $methods, true))) {
+            return;
+        }
+        throw new \Taphra\Exceptions\MethodNotAllowedException(self::declaredMethods($methods));
+    }
+
+    /**
+     * The checks of a package route (Router::addPackageRoutes()) that
+     * targets an action the app's own routes bind: the request must pass
+     * through every middleware the app's routes put on that action (else
+     * 404, as for the convention URL), and use a method they allow (else
+     * 405). An action no app route names (a package's own) is not affected.
+     *
+     * @param  Router $router      The router that resolved the request.
+     * @param  string $controller  The controller the package route targets.
+     * @param  string $action      The action.
+     * @param  string $method      The request method, upper case.
+     * @return void
+     * @throws \Taphra\Exceptions\MethodNotAllowedException
+     * @throws \Taphra\Exceptions\NotFoundException
+     */
+    private static function guardPackageRoute(Router $router, string $controller, string $action, string $method): void
+    {
+        $app = $router->appRouteBinding($controller, $action);
+        if ($app['methods'] === [] && $app['middleware'] === []) {
+            return;
+        }
+        if (array_diff($app['middleware'], $router->getLastMatchedMiddleware()) !== []) {
+            throw new \Taphra\Exceptions\NotFoundException('Page Cannot be Found');
+        }
+        $methods = $app['methods'];
+        self::refuseSafeMethodIntoUnsafeAction($methods, $method);
         if ($methods === [] || in_array('ALL', $methods, true)) {
             return;
         }

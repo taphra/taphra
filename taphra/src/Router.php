@@ -90,11 +90,14 @@ class Router extends TaphraObject
      */
     private $lastMatchedMiddleware = [];
 
-    /** @var array{matched: bool, allowed: list<string>, section: string} see getLastResolution() */
-    private $lastResolution = ['matched' => false, 'allowed' => [], 'section' => ''];
+    /** @var array{matched: bool, allowed: list<string>, section: string, package: bool} see getLastResolution() */
+    private $lastResolution = ['matched' => false, 'allowed' => [], 'section' => '', 'package' => false];
 
     /** @var array<string, array{methods?: array<string, true>, middleware?: array<string, mixed>}>|null see routeBinding() */
     private $bindings = null;
+
+    /** @var array<string, array{methods?: array<string, true>, middleware?: array<string, mixed>}> the app routes' part of $bindings, see appRouteBinding() */
+    private $appBindings = [];
 
     /** @var array<int, array{prefix: string, middleware: string[], routes: array}> */
     private $groups = [];
@@ -412,17 +415,23 @@ class Router extends TaphraObject
      * paths never hold a backslash, so the /controller/action convention
      * cannot reach a package controller.
      *
-     * The app keeps priority. A package route is used only when no route of
-     * the app (routes.yml, addRoute(), addRouteGroup()) matches the request
-     * path for its method, whatever order they were added in; the home page
-     * "/" stays the app's app.default_controller when one is set; and a route
-     * name the app uses keeps the app's path. Between packages the route
-     * added first wins, for the same method and path. Like any declared
-     * route, a package route comes before the /controller/action convention,
-     * so a package should keep its paths under a prefix of its own (/blog).
-     * Otherwise the routes
-     * work like the app's: named parameters, a 405 with Allow for a wrong
-     * method, the middleware on both entries, and the action checks of
+     * The app keeps priority, whatever order the routes were added in:
+     *   - a path that a route of the app (routes.yml, addRoute(),
+     *     addRouteGroup()) declares, for any method, is the app's: a package
+     *     route never answers it, and a method the app does not serve there
+     *     gets the app's 405 (HEAD included);
+     *   - the home page "/" stays the app's app.default_controller when one is set;
+     *   - a package route that targets an action the app's routes bind runs
+     *     only with the middleware they put on it (else 404) and for the
+     *     methods they allow (else 405);
+     *   - a route name the app uses keeps the app's path.
+     * Between packages the route added first wins, for the same method and
+     * path, and a HEAD request is answered by a package's GET route when no
+     * package declares HEAD for the path. Like any declared route, a package
+     * route comes before the /controller/action convention, so a package
+     * should keep its paths under a prefix of its own (/blog). Otherwise the
+     * routes work like the app's: named parameters, a 405 with Allow for a
+     * wrong method, the middleware on both entries, and the action checks of
      * FrontController::isDispatchableAction().
      *
      * Package routes live in memory only: `php taphra optimize` freezes the
@@ -625,8 +634,10 @@ class Router extends TaphraObject
      * used. 'section' is the matched route's method section ('ALL' for all:).
      * 'allowed' lists the methods of declared routes that match the URL
      * for other methods only (the request should get a 405 with these).
+     * 'package' is true when the route that matched is a package's
+     * (addPackageRoutes()).
      *
-     * @return array{matched: bool, allowed: list<string>, section: string}
+     * @return array{matched: bool, allowed: list<string>, section: string, package: bool}
      */
     public function getLastResolution(): array
     {
@@ -666,11 +677,12 @@ class Router extends TaphraObject
         if ($this->bindings === null) {
             $this->bindings = [];
             $sections = ['ALL' => $this->urlMap ?? []] + $this->methodMap;
+            $this->appBindings = [];
             foreach ($sections as $method => $map) {
                 foreach ((array) $map as $pattern => $target) {
                     $plain = '/' . ltrim(str_replace('\\/', '/', (string) $pattern), '/');
                     $mw    = $this->routeMiddleware['/^' . $pattern . '$/i'] ?? ($this->routeMiddleware['static:' . $plain] ?? []);
-                    $this->addBinding((string) $method, $target, $mw);
+                    $this->addBinding((string) $method, $target, $mw, true);
                 }
             }
             foreach ($this->packageMap as $method => $map) {
@@ -695,8 +707,9 @@ class Router extends TaphraObject
      * @param string   $method      The route's method section ('ALL' for any method).
      * @param mixed    $target      The route target.
      * @param string[] $middleware  The route's middleware.
+     * @param bool     $app         Whether it is a route of the app (not a package's).
      */
-    private function addBinding(string $method, mixed $target, array $middleware): void
+    private function addBinding(string $method, mixed $target, array $middleware, bool $app = false): void
     {
         $bindKey = $this->bindingKey(is_string($target) ? $target : '');
         if ($bindKey === null) {
@@ -706,6 +719,38 @@ class Router extends TaphraObject
         foreach ($middleware as $m) {
             $this->bindings[$bindKey]['middleware'][$m] = $m;
         }
+        if ($app) {
+            $this->appBindings[$bindKey]['methods'][$method] = true;
+            foreach ($middleware as $m) {
+                $this->appBindings[$bindKey]['middleware'][$m] = $m;
+            }
+        }
+    }
+
+    /**
+     * How the app's own routes (not the packages') bind a controller action,
+     * as routeBinding() reports it, but only from routes that name this
+     * controller (a route whose target makes the controller a placeholder,
+     * %1/%2, is left out). FrontController checks it when a package route
+     * matched, so a package route never reaches an action the app's routes
+     * guard without their middleware, or by a method they do not allow.
+     *
+     * @internal
+     *
+     * @param  string $controller  The controller, as a route target or a request names it.
+     * @param  string $action      The action.
+     * @return array{methods: list<string>, middleware: list<string>}
+     */
+    public function appRouteBinding(string $controller, string $action)
+    {
+        $this->bindingFor('');   // builds the bindings when needed
+        $ctrl  = self::bindingController($controller);
+        $exact = $this->appBindings[$ctrl . '/' . strtolower($action)] ?? [];
+        $any   = $this->appBindings[$ctrl . '/*'] ?? [];
+        return [
+            'methods'    => array_values(array_unique(array_merge(array_keys($exact['methods'] ?? []), array_keys($any['methods'] ?? [])))),
+            'middleware' => array_values(array_unique(array_merge(array_values($exact['middleware'] ?? []), array_values($any['middleware'] ?? [])), SORT_REGULAR)),
+        ];
     }
 
     /**
@@ -929,7 +974,7 @@ class Router extends TaphraObject
         $httpMethod = $httpMethod !== '' ? strtoupper($httpMethod) : strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
         $this->lastMatchedMiddleware = [];
-        $this->lastResolution        = ['matched' => false, 'allowed' => [], 'section' => ''];
+        $this->lastResolution        = ['matched' => false, 'allowed' => [], 'section' => '', 'package' => false];
 
         // HEAD is answered like GET when no HEAD routes are declared.
         $section = $httpMethod === 'HEAD' && !isset($this->compiledMethod['HEAD']) ? 'GET' : $httpMethod;
@@ -956,8 +1001,19 @@ class Router extends TaphraObject
         if ($match !== null) {
             [$translated, $matchedSection, $key] = $match;
             $this->lastMatchedMiddleware = $this->routeMiddleware[$key] ?? [];
-        } elseif ($packagesApply) {
-            // No app route matched: the routes packages added come next.
+        } else {
+            // Declared by the app for other methods only: the caller answers 405.
+            foreach ($this->compiledMethod as $method => $compiled) {
+                if ($method !== $section && self::matchesCompiled($compiled, $rawUrl)) {
+                    $this->lastResolution['allowed'][] = $method;
+                }
+            }
+        }
+        // A path an app route declares, for any method, is the app's: a
+        // package route never answers it (a HEAD the app refuses, a GET to a
+        // path the app serves by POST only, and so on).
+        if ($match === null && $packagesApply && $this->lastResolution['allowed'] === []) {
+            // No app route for this path: the routes packages added come next.
             $packageCandidates = [];
             foreach ($packageSections as $candidateSection) {
                 if (isset($this->compiledPackage[$candidateSection])) {
@@ -968,6 +1024,14 @@ class Router extends TaphraObject
             if ($match !== null) {
                 [$translated, $matchedSection, $key] = $match;
                 $this->lastMatchedMiddleware = $this->packageMiddleware[$matchedSection][$key] ?? [];
+                $this->lastResolution['package'] = true;
+            } else {
+                // Declared by packages for other methods only: 405 too.
+                foreach ($this->compiledPackage as $method => $compiled) {
+                    if (!in_array($method, $packageSections, true) && self::matchesCompiled($compiled, $rawUrl)) {
+                        $this->lastResolution['allowed'][] = $method;
+                    }
+                }
             }
         }
         $matched = $match !== null;
@@ -975,19 +1039,6 @@ class Router extends TaphraObject
         if ($matched) {
             $this->lastResolution['matched'] = true;
             $this->lastResolution['section'] = $matchedSection;
-        } else {
-            // Declared for other methods only: the caller answers 405.
-            foreach ($this->compiledMethod as $method => $compiled) {
-                if ($method !== $section && self::matchesCompiled($compiled, $rawUrl)) {
-                    $this->lastResolution['allowed'][] = $method;
-                }
-            }
-            foreach ($packagesApply ? $this->compiledPackage : [] as $method => $compiled) {
-                if (!in_array($method, $packageSections, true)
-                    && !in_array($method, $this->lastResolution['allowed'], true) && self::matchesCompiled($compiled, $rawUrl)) {
-                    $this->lastResolution['allowed'][] = $method;
-                }
-            }
         }
 
         if ($translated !== '') {
