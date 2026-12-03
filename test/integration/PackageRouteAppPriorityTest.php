@@ -172,6 +172,50 @@ class PackageRouteAppPriorityTest extends HttpTestCase
         $this->assertSame([200, 200], $this->bothEntries('GET', '/prio-blog'));
     }
 
+    public function testRouteListMarksThePackageRoutesTheAppAnswers(): void
+    {
+        $router = Router::getInstance();
+        $router->addRoute('GET', '/rl-a', 'prioapp/index');
+        $router->addRoute('POST', '/rl-b', 'prioapp/open');
+        $router->addRoute('PUT', '/rl-c', 'prioapp/open');
+        $router->addRoute('ALL', '/rl-d', 'prioapp/open');
+        $router->addPackageRoutes('Acme\\Blog\\Controllers', [
+            'HEAD /rl-a' => 'post/index',
+            'GET /rl-b'  => 'post/index',
+            'ALL /rl-c'  => 'post/index',
+            'GET /rl-d'  => 'post/index',
+            'GET /rl-e'  => 'post/index',
+        ]);
+        $marks = function () use ($router): array {
+            $out = [];
+            foreach (\Taphra\Console\Commands\RouteListCommand::routeRows($router) as [$method, $path, $target]) {
+                if (str_starts_with($target, 'Acme\\')) {
+                    $out[$method . ' ' . $path] = trim(substr($target, strlen('Acme\\Blog\\Controllers\\PostController/index')));
+                }
+            }
+            ksort($out);
+            return $out;
+        };
+
+        // No app HEAD route: HEAD /rl-a is answered by the app's GET route.
+        $this->assertSame([
+            'ALL /rl-c'  => '(the app answers this path: its route or 405)',
+            'GET /rl-b'  => '(the app answers this path with 405)',
+            'GET /rl-d'  => "(the app's route is used)",
+            'GET /rl-e'  => '',
+            'HEAD /rl-a' => "(the app's route is used)",
+        ], $marks());
+        $this->assertSame([200, 200], $this->bothEntries('HEAD', '/rl-a'));
+        $this->assertSame([405, 405], $this->bothEntries('GET', '/rl-b'));
+        $this->assertSame([405, 405], $this->bothEntries('DELETE', '/rl-c'));
+        $this->assertSame([200, 200], $this->bothEntries('GET', '/rl-e'));
+
+        // An app HEAD route elsewhere: HEAD no longer uses the app's GET routes, and /rl-a answers 405.
+        $router->addRoute('HEAD', '/rl-other', 'prioapp/index');
+        $this->assertSame('(the app answers this path with 405)', $marks()['HEAD /rl-a']);
+        $this->assertSame([405, 405], $this->bothEntries('HEAD', '/rl-a'));
+    }
+
     public function testAPackagesOwnControllerIsNotAffected(): void
     {
         $router = Router::getInstance();
