@@ -168,6 +168,32 @@ class PackageMigrationsTest extends TestCase
         $this->assertStringNotContainsString('Fatal error', $out);
     }
 
+    public function testStatusListsMigrationsWhoseFilesAreAllGone(): void
+    {
+        [$out, $code] = $this->app->taphra(['migrate'], self::DEV);
+        $this->assertSame(0, $code, $out);
+        foreach ([
+            'app/Migrations/migration_20260101000000_CreateBlogPosts.php',
+            'app/Migrations/migration_20260201000000_CreateNotes.php',
+            'modules/reports/migrations/migration_20260115000000_CreateReports.php',
+            'lib/acme-blog/migrations/migration_20260101000000_CreateBlogPosts.php',
+            'lib/acme-blog/migrations/migration_20260301000000_CreateBlogTags.php',
+        ] as $file) {
+            unlink($this->app->root . '/' . $file);
+        }
+
+        [$out, $code] = $this->app->taphra(['migrate:status'], self::DEV);
+        $this->assertSame(0, $code, $out);
+        $this->assertStringContainsString('-- state: 5 migration(s) ran', $out);
+        $this->assertStringNotContainsString('No migration files found', $out);
+        foreach ([
+            ['20260101000000', 'app'], ['20260201000000', 'app'], ['20260115000000', 'reports'],
+            ['20260101000000', 'acme_blog'], ['20260301000000', 'acme_blog'],
+        ] as [$id, $folder]) {
+            $this->assertMatchesRegularExpression('/^  ' . $id . '\s+Ran\s+' . $folder . '\s+\(file missing\)$/m', $out);
+        }
+    }
+
     public function testAnAppWithOneFolderWorksAsBefore(): void
     {
         $app = new ScratchApp('one-folder');

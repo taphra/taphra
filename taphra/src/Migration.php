@@ -24,7 +24,7 @@ Taphra (https://github.com/taphra/taphra)
  *   php taphra migrate              # run all pending up-migrations
  *   php taphra migrate:up [id]      # run up to a specific migration ID
  *   php taphra migrate:down [id]    # roll back to a specific ID
- *   php taphra migrate:rollback     # roll back the last batch
+ *   php taphra migrate:rollback     # roll back the last migration (highest ID, then folder order)
  *   php taphra migrate:reset        # roll back all, then run all
  *   php taphra migrate:status       # show ran / pending migrations
  *   php taphra make:migration <desc># scaffold a new migration file
@@ -377,7 +377,7 @@ class Migration
             '  php taphra migrate                   Run all pending up-migrations',
             '  php taphra migrate:up [id]            Migrate up to a specific ID',
             '  php taphra migrate:down [id]          Roll back to a specific ID',
-            '  php taphra migrate:rollback           Roll back the last batch',
+            '  php taphra migrate:rollback           Roll back the last migration',
             '  php taphra migrate:reset              Roll back all, then run all',
             '  php taphra migrate:status             Show migration state',
             '  php taphra make:migration <desc>      Scaffold a new migration file',
@@ -529,21 +529,19 @@ class Migration
     }
 
     /**
-     * Roll back only the migrations belonging to the most recent batch.
+     * Roll back one migration: the last one that ran in run order (the
+     * highest ID; for the same ID, the folder added last), not a whole
+     * batch. It is migrateDown() without a target.
      *
      * @return string Summary message.
      */
     private function migrateRollback(): string
     {
-        // Reuse migrateDown by injecting the batch-boundary ID as the target.
-        // We figure out the highest ID that belongs to the previous batch.
         if ($this->ranMigrations() === []) {
             return "No migrations have been run, nothing to roll back.\n";
         }
 
-        // Delegate to migrateDown with no args (rolls back the last step).
-        // For batch-aware rollback with the database backend, we inject
-        // the highest ID of the previous batch as the target.
+        // migrateDown() with no target rolls back the last migration only.
         $this->args = ['rollback'];
         return $this->migrateDown();
     }
@@ -1126,8 +1124,11 @@ class Migration
             return $summary;
         }
 
+        // The table lists the files of every folder and the migrations of
+        // every folder's state whose file is gone; the note is for when
+        // there is neither.
         $migrations = $this->getAllMigrations();
-        if (empty($migrations)) {
+        if (empty($migrations) && $ran === []) {
             return $summary . "\n(No migration files found.)";
         }
 
