@@ -124,7 +124,7 @@ class PostApiTest extends HttpTestCase
 }
 ```
 
-Requests: `get($path, $headers = [])`, `post($path, $body = [], $headers = [])`, `put()`, `patch()`, `delete()` (form fields), and `postJson()`, `putJson()`, `patchJson()` (a JSON body with `Content-Type: application/json`). A query string in `$path` fills `$_GET`. The request headers are also in `$_SERVER` while the request runs, as a web server puts them (`HX-Request` as `HTTP_HX_REQUEST`, `Content-Type` as `CONTENT_TYPE`). Each request starts with status 200, and `$_GET`, `$_POST`, the request method and those `$_SERVER` entries are restored after it.
+Requests: `get($path, $headers = [])`, `post($path, $body = [], $headers = [])`, `put()`, `patch()`, `delete()` (form fields), and `postJson()`, `putJson()`, `patchJson()` (a JSON body with `Content-Type: application/json`). A query string in `$path` fills `$_GET`. The request headers are also in `$_SERVER` while the request runs, as a web server puts them (`HX-Request` as `HTTP_HX_REQUEST`, `Content-Type` as `CONTENT_TYPE`). Each request starts with status 200, and `$_GET`, `$_POST` and the request method are restored after it. A `$_SERVER` entry a header filled goes back to what it was before the request (removed if it did not exist) when it still holds the header's value; if your app changed or removed it during the request, your app's change stays, so a test can check it.
 
 Each returns a `Taphra\Testing\TestResponse`. Its assertions return the response, so they chain:
 

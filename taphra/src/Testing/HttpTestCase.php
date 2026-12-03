@@ -361,12 +361,13 @@ abstract class HttpTestCase extends TestCase
      * and CONTENT_LENGTH. Several values of one header are joined with ", ".
      *
      * @param  array<string, string|string[]> $headers  The request headers.
-     * @return array<string, mixed>  The keys it set, with their previous value (null when unset)
-     *                               and CONTENT_TYPE, which the pipeline sets too, for restoreServer().
+     * @return array{previous: array<string, mixed>, written: array<string, string>}
+     *         For each key it set: the value before (null when unset) and the value it wrote, for restoreServer().
      */
     private static function putHeadersInServer(array $headers): array
     {
-        $previous = ['CONTENT_TYPE' => $_SERVER['CONTENT_TYPE'] ?? null];
+        $previous = [];
+        $written  = [];
         foreach ($headers as $name => $value) {
             $key = strtoupper(str_replace('-', '_', (string) $name));
             if ($key !== 'CONTENT_TYPE' && $key !== 'CONTENT_LENGTH') {
@@ -375,23 +376,33 @@ abstract class HttpTestCase extends TestCase
             if (!array_key_exists($key, $previous)) {
                 $previous[$key] = $_SERVER[$key] ?? null;
             }
-            $_SERVER[$key] = is_array($value) ? implode(', ', array_map('strval', $value)) : (string) $value;
+            $written[$key] = is_array($value) ? implode(', ', array_map('strval', $value)) : (string) $value;
+            $_SERVER[$key] = $written[$key];
         }
-        return $previous;
+        return ['previous' => $previous, 'written' => $written];
     }
 
     /**
-     * Put back the $_SERVER keys putHeadersInServer() changed.
+     * Put back the $_SERVER keys putHeadersInServer() set, as they were
+     * before the request: only a key that still holds the value it wrote.
+     * A key the app changed or removed while the request ran keeps the
+     * app's change, as on 1.0.2, where the test's headers were never in
+     * $_SERVER. (The pipeline writes CONTENT_TYPE from the same header, so
+     * it is put back too.)
      *
-     * @param array<string, mixed> $previous  What putHeadersInServer() returned.
+     * @param array{previous: array<string, mixed>, written: array<string, string>} $state  What putHeadersInServer() returned.
      */
-    private static function restoreServer(array $previous): void
+    private static function restoreServer(array $state): void
     {
-        foreach ($previous as $key => $value) {
-            if ($value === null) {
+        foreach ($state['written'] as $key => $value) {
+            if (!array_key_exists($key, $_SERVER) || $_SERVER[$key] !== $value) {
+                continue;   // the app changed or removed it: leave its change
+            }
+            $before = $state['previous'][$key] ?? null;
+            if ($before === null) {
                 unset($_SERVER[$key]);
             } else {
-                $_SERVER[$key] = $value;
+                $_SERVER[$key] = $before;
             }
         }
     }
