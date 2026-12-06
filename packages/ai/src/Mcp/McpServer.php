@@ -23,7 +23,7 @@ class McpServer
     private const STRUCTURED_CONTENT_SINCE = '2025-06-18';
 
     private const SERVER_NAME    = 'Taphra MCP Server';
-    private const SERVER_VERSION = '1.1.0';
+    private const SERVER_VERSION = '1.1.1';
 
     private const JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 
