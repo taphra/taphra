@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-06
+
+A security release; see the [upgrade note](docs/upgrade/1.1.0-1.1.1.md).
+
+### Security
+
+- Taphra requires PHPMailer 7.4 or later (`phpmailer/phpmailer ^7.4`, was `^6.9`). PHPMailer's advisories of 4 December 2026 cover every release before 7.4.0, and Composer 2.9 and later refused to install Taphra with the old requirement, so new projects could not be created. Taphra's API is unchanged. (#27)
+
 ## [1.1.0] - 2026-12-03
 
 A minor release with no breaking change; see the [upgrade note](docs/upgrade/1.0.2-1.1.0.md) for the new features and the few behaviours a user may notice.
@@ -167,7 +175,8 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/taphra/taphra/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/taphra/taphra/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/taphra/taphra/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/taphra/taphra/compare/v1.0.0...v1.0.1
