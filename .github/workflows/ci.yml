@@ -108,6 +108,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - name: Checkout code
@@ -140,6 +148,12 @@ jobs:
           TAPHRA_PG_USER: taphra
           TAPHRA_PG_PASSWORD: taphra
         run: php vendor/bin/phpunit --configuration test/phpunit.xml --testsuite pg
+
+      - name: Run the Redis server tests
+        if: steps.pg.outputs.present == 'true'
+        env:
+          TAPHRA_REDIS_HOST: 127.0.0.1
+        run: php vendor/bin/phpunit --configuration test/phpunit.xml --fail-on-skipped test/integration/RedisServerTest.php
 
   starters:
     name: Starter templates and tutorials (PHP ${{ matrix.php }})
