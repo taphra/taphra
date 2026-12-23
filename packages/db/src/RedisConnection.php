@@ -372,13 +372,13 @@ class RedisConnection extends DbObject implements KeyValConnectionInterface, Key
         $seqKey  = $this->_seqKey($object);
 
         // SCAN all keys matching the pattern
-        $cursor  = null;
+        $cursor  = '0'; // SCAN starts at cursor 0; the server refuses an empty one
         $allKeys = [];
         do {
             $result  = $this->conn->scan($cursor, ['MATCH' => $pattern, 'COUNT' => 100]);
             $cursor  = $result[0];
             $allKeys = array_merge($allKeys, $result[1]);
-        } while ($cursor !== '0' && $cursor !== 0);
+        } while ((string) $cursor !== '0');
 
         // Remove the sequence key from results
         $allKeys = array_filter($allKeys, function ($k) use ($seqKey) {
@@ -443,7 +443,7 @@ class RedisConnection extends DbObject implements KeyValConnectionInterface, Key
      */
     public function findByKey($key)
     {
-        $type = $this->conn->type($key);
+        $type = (string) $this->conn->type($key); // Predis may answer a Status object
         if ($type === 'hash') {
             $hash = $this->conn->hgetall($key);
             foreach ($hash as $f => $v) {

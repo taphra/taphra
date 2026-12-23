@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-23
+
+New installs work again; see the [upgrade note](docs/upgrade/1.1.1-1.1.2.md).
+
+### Security
+
+- Taphra requires Predis 3.8.1 or later (`predis/predis ^3.8.1`, was `^2.2`). A Predis advisory covers every 2.x release, and Composer 2.9 and later refused to install Taphra with the old requirement, so new projects could not be created. Taphra's API is unchanged. (#29)
+
+### Fixed
+
+- `RedisConnection::find()`, `findCount()`, `update()` and `delete()` work on a real server; they failed with `ERR invalid cursor`. `findByKey()` reads a record stored as a hash; it failed with `WRONGTYPE`. CI now runs these against a Redis server. (#30)
+
 ## [1.1.1] - 2026-12-06
 
 A security release; see the [upgrade note](docs/upgrade/1.1.0-1.1.1.md).
@@ -175,7 +187,8 @@ These defaults apply from 1.0.0. If you are moving an app from a pre-release cop
 - There is no WebSocket server. A Server-Sent Events stream holds a PHP worker for as long as it is open.
 - The skeleton loads its own `*.class.php` files through a Composer classmap, so a class file you add with that suffix needs `composer dump-autoload`. Files named `<Class>.php`, which the `make:*` commands write, load at once.
 
-[Unreleased]: https://github.com/taphra/taphra/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/taphra/taphra/compare/v1.1.2...HEAD
+[1.1.2]: https://github.com/taphra/taphra/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/taphra/taphra/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/taphra/taphra/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/taphra/taphra/compare/v1.0.1...v1.0.2
